@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f4f1eb">
+<title>宏燁文旅｜已購戶入群進度</title>
+<meta property="og:title" content="宏燁文旅｜已購戶入群進度">
+<meta property="og:description" content="看看各樓層有多少鄰居已經加入已購戶群組">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='27' rx='2' fill='%231a2644'/%3E%3Crect x='10' y='8' width='4' height='4' fill='%23ffd47e'/%3E%3Crect x='18' y='8' width='4' height='4' fill='%23ffd47e'/%3E%3Crect x='10' y='15' width='4' height='4' fill='%23ffd47e'/%3E%3Crect x='18' y='15' width='4' height='4' fill='%2333416a'/%3E%3Crect x='14' y='23' width='4' height='7' fill='%23ffd47e'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #1a2132;
+    --ink-2: #566074;
+    --ink-3: #8b93a5;
+    --paper: #f4f1eb;
+    --night-1: #1b2747;
+    --night-2: #101830;
+    --lit: #ffd47e;
+    --lit-2: #ffb547;
+    --amber: #f2a33a;
+    --red: #f2675c;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    color: var(--ink);
+    background: radial-gradient(130% 55% at 50% 0%, #e2e8f3 0%, var(--paper) 62%) no-repeat, var(--paper);
+    line-height: 1.5;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  .wrap {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: calc(28px + env(safe-area-inset-top)) 18px calc(36px + env(safe-area-inset-bottom));
+  }
+
+  /* 開頭數字 */
+  .eyebrow { margin: 0; font-size: 13px; letter-spacing: .14em; color: var(--ink-2); font-weight: 600; }
+  h1 { margin: 2px 0 18px; font-size: 28px; letter-spacing: .02em; }
+  .big { display: flex; align-items: baseline; gap: 10px; }
+  .big .num {
+    font-size: 72px; font-weight: 800; line-height: .95; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums; color: var(--night-1);
+  }
+  .big .unit { font-size: 18px; font-weight: 600; color: var(--ink-2); }
+  .pills { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 18px 0 0; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: #fff; border-radius: 999px; padding: 6px 13px 6px 10px; font-size: 14px; color: var(--ink-2);
+    box-shadow: 0 1px 2px rgba(20,30,50,.07);
+  }
+  .pill b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .swatch { width: 12px; height: 14px; border-radius: 3px; flex: none; }
+  .swatch.done { background: linear-gradient(180deg, #fff0c4, var(--lit) 55%, var(--lit-2)); box-shadow: 0 0 6px rgba(255,190,80,.7); }
+  .swatch.pending { background: #3a3a40; box-shadow: inset 0 0 0 2px var(--amber); }
+  .swatch.overdue { background: #3a2c36; box-shadow: inset 0 0 0 2px var(--red); }
+  .swatch.none { background: #26314f; box-shadow: inset 0 0 0 1px #3a4772; }
+
+  .notice {
+    margin-top: 18px; background: #fff; border-radius: 14px; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 14px;
+    box-shadow: 0 1px 2px rgba(20,30,50,.07);
+  }
+  .notice[hidden] { display: none; }
+  .notice p { margin: 0; flex: 1; }
+  .notice button {
+    border: 0; background: var(--night-1); color: #fff; border-radius: 10px; padding: 8px 14px; font-weight: 600;
+  }
+
+  /* 大樓卡片 */
+  .card {
+    position: relative;
+    margin-top: 26px;
+    border-radius: 24px;
+    padding: 18px 14px 0;
+    color: #e6ebf6;
+    background: linear-gradient(180deg, var(--night-1) 0%, var(--night-2) 100%);
+    box-shadow: 0 22px 44px -20px rgba(16,24,48,.6);
+    overflow: hidden;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .55;
+    background:
+      radial-gradient(1px 1px at 12% 9%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 28% 4%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 71% 7%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 88% 13%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 54% 2%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 6% 22%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 95% 30%, #fff 50%, transparent 51%);
+  }
+  .card-head { position: relative; display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 14px; }
+  .card-head h2 { margin: 0; font-size: 17px; letter-spacing: .03em; }
+  .card-head span { font-size: 12px; color: #93a2c6; }
+
+  .tower { position: relative; margin: 0 2px; }
+  .roof {
+    margin: 0 18px; height: 30px; border-radius: 8px 8px 0 0;
+    background: linear-gradient(180deg, #2a3864, #223058);
+    display: grid; place-items: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .roof span {
+    font-size: 13px; font-weight: 700; letter-spacing: .5em; padding-left: .5em;
+    color: #ffe2a3; text-shadow: 0 0 8px rgba(255,200,110,.75);
+  }
+  .facade {
+    background: linear-gradient(180deg, #1f2b4f 0%, #1a2546 100%);
+    border: 1px solid #2c3a66; border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+    padding: 10px 8px 6px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 30px repeat(8, minmax(0, 1fr)) 20px;
+    gap: 5px;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+  .fl { font-size: 12px; font-weight: 700; color: #8796bd; font-variant-numeric: tabular-nums; }
+  .cnt { font-size: 12px; text-align: right; color: #8796bd; font-variant-numeric: tabular-nums; }
+  .cnt.has { color: #ffe2a3; font-weight: 700; }
+  .axis .ax { text-align: center; font-size: 11px; font-weight: 700; color: #6f7ea6; }
+
+  .win {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    padding: 0; border: 0; border-radius: 4px;
+    background: linear-gradient(155deg, #2b3760 0%, #1f2949 55%, #26325a 100%);
+    box-shadow: inset 0 0 0 1px #364470;
+    transition: transform .15s ease, box-shadow .2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .win::after {
+    content: ""; position: absolute; left: 50%; top: 14%; bottom: 14%; width: 1px;
+    background: rgba(255,255,255,.07);
+  }
+  .win.done {
+    background: radial-gradient(120% 90% at 50% 25%, #fff3cf 0%, var(--lit) 48%, var(--lit-2) 100%);
+    box-shadow: 0 0 12px 1px rgba(255,190,80,.45), inset 0 0 0 1px rgba(255,255,255,.45);
+  }
+  .win.done::after { background: rgba(160,100,20,.25); }
+  .win.pending {
+    background: linear-gradient(180deg, #4a3d2c, #3a3122);
+    box-shadow: inset 0 0 0 1.5px var(--amber), 0 0 9px rgba(242,163,58,.35);
+  }
+  .win.overdue {
+    background: linear-gradient(180deg, #4a2b33, #3a2229);
+    box-shadow: inset 0 0 0 1.5px var(--red), 0 0 9px rgba(242,103,92,.35);
+  }
+  .win.pending::before, .win.overdue::before {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: 12px; font-weight: 800; line-height: 1; z-index: 1;
+  }
+  .win.pending::before { content: "…"; color: var(--amber); }
+  .win.overdue::before { content: "!"; color: var(--red); }
+  .win[aria-pressed="true"] { transform: scale(1.12); outline: 2px solid #fff; outline-offset: 1px; z-index: 2; }
+  .win:focus-visible { outline: 2px solid #9cc2ff; outline-offset: 1px; }
+
+  .loading .win { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  .win.light-up { animation: lightUp .6s ease both; animation-delay: var(--d, 0ms); }
+  @keyframes lightUp {
+    0% { filter: brightness(.25) saturate(.4); }
+    60% { filter: brightness(1.25); }
+    100% { filter: none; }
+  }
+
+  .ground {
+    position: relative; height: 38px; margin: 0 -14px;
+    background: linear-gradient(180deg, #0f1730, #0b1124);
+    border-top: 3px solid #2c3a66;
+  }
+  .door {
+    position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    width: 54px; height: 26px; border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, #ffe3a6, #ffc86a);
+    box-shadow: 0 0 18px rgba(255,200,110,.45);
+  }
+  .door::after { content: ""; position: absolute; left: 50%; top: 4px; bottom: 0; width: 1px; background: rgba(120,80,20,.35); }
+  .ground .lobby { position: absolute; left: 22px; bottom: 9px; font-size: 11px; color: #6f7ea6; font-weight: 700; }
+
+  .picked {
+    position: relative; margin: 0 -14px; padding: 13px 18px 16px;
+    background: #0b1124; color: #c6d0e6; font-size: 14px; min-height: 50px;
+  }
+  .picked b { color: #fff; }
+
+  .legend { list-style: none; padding: 0; margin: 16px 2px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .legend li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+
+  footer { margin-top: 28px; font-size: 12px; color: var(--ink-3); text-align: center; line-height: 1.8; }
+  footer button { border: 0; background: none; color: var(--ink-2); text-decoration: underline; padding: 0 2px; font-size: 12px; }
+
+  @media (min-width: 480px) {
+    .row { grid-template-columns: 34px repeat(8, minmax(0, 1fr)) 24px; gap: 7px; margin-bottom: 7px; }
+    .fl, .cnt { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .win, .loading .win, .win.light-up { animation: none; transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="eyebrow">宏燁文旅・已購戶群組</p>
+    <h1>入群進度</h1>
+    <div class="big" aria-live="polite">
+      <span class="num" id="total">—</span>
+      <span class="unit">戶已加入</span>
+    </div>
+    <ul class="pills">
+      <li class="pill"><span class="swatch done"></span>已完成 <b id="n-done">-</b></li>
+      <li class="pill"><span class="swatch pending"></span>待補件 <b id="n-pending">-</b></li>
+      <li class="pill"><span class="swatch overdue"></span>已逾期 <b id="n-overdue">-</b></li>
+    </ul>
+    <div class="notice" id="notice" hidden>
+      <p>暫時讀不到資料，請稍後再試。</p>
+      <button type="button" id="retry">重試</button>
+    </div>
+  </header>
+
+  <section class="card" aria-labelledby="map-title">
+    <div class="card-head">
+      <h2 id="map-title">大樓入群地圖</h2>
+      <span>亮燈＝已加入</span>
+    </div>
+    <div class="tower loading" id="tower">
+      <div class="roof"><span>宏燁文旅</span></div>
+      <div class="facade" id="facade"></div>
+      <div class="ground"><span class="lobby">1F</span><div class="door"></div></div>
+    </div>
+    <p class="picked" id="picked" aria-live="polite">點一下窗戶，看看是哪一戶。</p>
+  </section>
+
+  <ul class="legend">
+    <li><span class="swatch done"></span>已加入・審核完成</li>
+    <li><span class="swatch pending"></span>已加入・資料待補</li>
+    <li><span class="swatch overdue"></span>已加入・逾期未補</li>
+    <li><span class="swatch none"></span>尚未加入</li>
+  </ul>
+
+  <footer>
+    <div id="updated">讀取中…</div>
+    <div>資料由管理員維護，約每分鐘同步一次・<button type="button" id="reload">重新整理</button></div>
+  </footer>
+</main>
+
+<script>
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzLiVKHWibvszhqpj9qxicLwrufTv5x0RLI5stq8Z_o5fjI7PeUO4-7QZcB1Jb3Bo-t/exec?api=stats';
+  var DEFAULT_FLOORS = [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2];
+  var DEFAULT_UNITS = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
+  var LABEL = {
+    done: '已加入，審核完成',
+    pending: '已加入，資料待補',
+    overdue: '已加入，逾期未補',
+    none: '尚未加入'
+  };
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (id) { return document.getElementById(id); };
+  var selected = null;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function buildTower(floors, units, matrix, animate) {
+    var facade = $('facade');
+    facade.replaceChildren();
+    selected = null;
+    var order = 0;
+    var lastRow = floors.length - 1;
+
+    floors.forEach(function (f, fi) {
+      var row = el('div', 'row');
+      row.appendChild(el('span', 'fl', f + 'F'));
+      var count = 0;
+      units.forEach(function (u) {
+        var state = (matrix && matrix[f + u]) || 'none';
+        if (state !== 'none') count++;
+        var w = el('button', 'win' + (state !== 'none' ? ' ' + state : ''));
+        w.type = 'button';
+        w.setAttribute('aria-pressed', 'false');
+        w.setAttribute('aria-label', f + ' 樓 ' + u + ' 戶：' + LABEL[state]);
+        w.dataset.floor = f;
+        w.dataset.unit = u;
+        w.dataset.state = state;
+        if (animate && state !== 'none' && !reduceMotion) {
+          // 從低樓層往上依序亮燈
+          w.classList.add('light-up');
+          w.style.setProperty('--d', ((lastRow - fi) * 70 + order++ * 6) + 'ms');
+        }
+        row.appendChild(w);
+      });
+      var c = el('span', 'cnt' + (count ? ' has' : ''), count ? String(count) : '·');
+      c.setAttribute('aria-label', f + ' 樓共 ' + count + ' 戶');
+      row.appendChild(c);
+      facade.appendChild(row);
+    });
+
+    var axis = el('div', 'row axis');
+    axis.setAttribute('aria-hidden', 'true');
+    axis.appendChild(el('span'));
+    units.forEach(function (u) { axis.appendChild(el('span', 'ax', u)); });
+    axis.appendChild(el('span'));
+    facade.appendChild(axis);
+  }
+
+  function pick(win) {
+    if (selected) selected.setAttribute('aria-pressed', 'false');
+    selected = win;
+    win.setAttribute('aria-pressed', 'true');
+    var p = $('picked');
+    p.replaceChildren();
+    var b = el('b', null, win.dataset.floor + ' 樓 ' + win.dataset.unit + ' 戶');
+    p.appendChild(b);
+    p.appendChild(document.createTextNode('　' + LABEL[win.dataset.state]));
+  }
+
+  function countUp(node, to) {
+    if (reduceMotion || to <= 0) { node.textContent = to; return; }
+    var start = null, dur = 700;
+    function step(t) {
+      if (start === null) start = t;
+      var k = Math.min(1, (t - start) / dur);
+      node.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function formatTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    try {
+      return d.toLocaleString('zh-TW', {
+        timeZone: 'Asia/Taipei', month: 'numeric', day: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      });
+    } catch (e) {
+      return d.toLocaleString();
+    }
+  }
+
+  function fetchStats() {
+    if (window.PREVIEW_DATA) return Promise.resolve(window.PREVIEW_DATA);
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
+    return fetch(API_URL, { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .finally(function () { if (timer) clearTimeout(timer); });
+  }
+
+  function valid(d) {
+    return d && typeof d.total === 'number' && d.matrix && typeof d.matrix === 'object';
+  }
+
+  function load(first) {
+    $('notice').hidden = true;
+    $('tower').classList.add('loading');
+    if (first) buildTower(DEFAULT_FLOORS, DEFAULT_UNITS, null, false);
+    fetchStats()
+      .then(function (d) {
+        if (!valid(d)) throw new Error('bad data');
+        var floors = Array.isArray(d.floors) && d.floors.length ? d.floors : DEFAULT_FLOORS;
+        var units = Array.isArray(d.units) && d.units.length ? d.units : DEFAULT_UNITS;
+        $('tower').classList.remove('loading');
+        buildTower(floors, units, d.matrix, true);
+        countUp($('total'), d.total);
+        $('n-done').textContent = d.done || 0;
+        $('n-pending').textContent = d.pending || 0;
+        $('n-overdue').textContent = d.overdue || 0;
+        $('picked').textContent = '點一下窗戶，看看是哪一戶。';
+        var t = formatTime(d.updatedAt);
+        $('updated').textContent = t ? '資料時間：' + t : '';
+      })
+      .catch(function () {
+        $('tower').classList.remove('loading');
+        $('notice').hidden = false;
+        $('updated').textContent = '';
+      });
+  }
+
+  $('facade').addEventListener('click', function (ev) {
+    var w = ev.target.closest('.win');
+    if (w) pick(w);
+  });
+  $('retry').addEventListener('click', function () { load(false); });
+  $('reload').addEventListener('click', function () { load(false); });
+
+  load(true);
+</script>
+</body>
+</html>
