@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' blob: data:; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f4f1eb">
+<meta name="apple-mobile-web-app-title" content="住戶記事本">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>宏燁文旅｜住戶記事本</title>
+<meta property="og:title" content="宏燁文旅｜住戶記事本">
+<meta property="og:description" content="已購戶專屬記事本，請用自己的專屬連結開啟">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='27' rx='2' fill='%231a2644'/%3E%3Crect x='10' y='8' width='4' height='4' fill='%23ffd47e'/%3E%3Crect x='18' y='8' width='4' height='4' fill='%23ffd47e'/%3E%3Crect x='10' y='15' width='4' height='4' fill='%23ffd47e'/%3E%3Crect x='18' y='15' width='4' height='4' fill='%2333416a'/%3E%3Crect x='14' y='23' width='4' height='7' fill='%23ffd47e'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #1a2132;
+    --ink-2: #566074;
+    --ink-3: #8b93a5;
+    --paper: #f4f1eb;
+    --card: #ffffff;
+    --line: #e6e1d6;
+    --night-1: #1b2747;
+    --night-2: #101830;
+    --lit: #ffd47e;
+    --amber: #f2a33a;
+    --amber-ink: #8a5208;
+    --red: #d9534a;
+    --link: #2f5fd0;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    color: var(--ink);
+    background: radial-gradient(130% 55% at 50% 0%, #e2e8f3 0%, var(--paper) 62%) no-repeat, var(--paper);
+    line-height: 1.5;
+  }
+  body.locked { overflow: hidden; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+
+  .wrap {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: calc(24px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
+  }
+
+  /* 頁首 */
+  .eyebrow { margin: 0; font-size: 13px; letter-spacing: .14em; color: var(--ink-2); font-weight: 600; }
+  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 2px 0 16px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: .02em; }
+  .who {
+    display: inline-flex; align-items: center; gap: 7px; margin: 0;
+    background: var(--night-1); color: #e9eefb; border-radius: 999px; padding: 5px 12px 5px 10px;
+    font-size: 13px; font-weight: 600;
+  }
+  .who::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--lit); box-shadow: 0 0 6px rgba(255,200,110,.9); }
+
+  .hint {
+    display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; padding: 12px 14px;
+    background: #fff8e6; border: 1px solid #f3dca6; border-radius: 14px; font-size: 14px; color: #5d4a1d;
+  }
+  .hint p { margin: 0; flex: 1; }
+  .hint button { flex: none; border: 0; background: none; color: var(--amber-ink); font-weight: 700; padding: 0 2px; }
+
+  /* 搜尋與分類 */
+  .search {
+    width: 100%; height: 44px; padding: 0 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--card); font-size: 16px;
+    box-shadow: 0 1px 2px rgba(20,30,50,.05);
+  }
+  .search:focus { outline: 2px solid #9cb8f0; outline-offset: 0; border-color: transparent; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 1px 2px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+    padding: 6px 14px; font-size: 14px; color: var(--ink-2);
+  }
+  .chip[aria-pressed="true"] { background: var(--night-1); border-color: var(--night-1); color: #fff; font-weight: 600; }
+  .count { margin: 12px 2px 8px; font-size: 13px; color: var(--ink-3); }
+
+  /* 記事列表 */
+  .posts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .post {
+    display: block; width: 100%; text-align: left; border: 0; border-radius: 16px; padding: 14px 16px;
+    background: var(--card); box-shadow: 0 1px 2px rgba(20,30,50,.07);
+    transition: transform .12s ease;
+  }
+  .post:active { transform: scale(.985); }
+  .post.pinned { box-shadow: inset 3px 0 0 var(--amber), 0 1px 2px rgba(20,30,50,.07); }
+  .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--ink-3); }
+  .no { font-weight: 800; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .tag { border-radius: 6px; padding: 1px 7px; font-weight: 700; font-size: 12px; }
+  .tag.pin { background: #fff1d6; color: var(--amber-ink); }
+  .tag.cat { background: #edf0f6; color: var(--ink-2); }
+  .meta .date { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .post-title { display: block; margin-top: 4px; font-size: 17px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+  .excerpt {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    margin-top: 4px; font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere;
+  }
+  .att-sum { display: block; margin-top: 8px; font-size: 12px; color: var(--ink-3); }
+  .empty { text-align: center; padding: 34px 10px; color: var(--ink-2); font-size: 15px; }
+  .empty button, .gate button, .btn {
+    border: 0; background: var(--night-1); color: #fff; border-radius: 10px; padding: 9px 16px; font-weight: 600; font-size: 14px;
+  }
+  .empty button { margin-top: 12px; }
+
+  /* 讀取中的骨架 */
+  .skel { height: 96px; border-radius: 16px; background: linear-gradient(90deg, #ebe7df 0%, #f6f3ee 50%, #ebe7df 100%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  /* 單篇 */
+  .back {
+    display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 6px 2px; margin: -6px 0 8px;
+    color: var(--ink-2); font-size: 15px; font-weight: 600;
+  }
+  .back svg { width: 18px; height: 18px; }
+  .sheet { background: var(--card); border-radius: 20px; padding: 18px 18px 20px; box-shadow: 0 1px 2px rgba(20,30,50,.07); }
+  .d-title { margin: 6px 0 12px; font-size: 22px; line-height: 1.35; overflow-wrap: anywhere; }
+  .dates { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 12px; margin: 0 0 16px; padding: 10px 12px; background: #f7f5f0; border-radius: 12px; font-size: 13px; }
+  .dates dt { color: var(--ink-3); }
+  .dates dd { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .body { font-size: 16px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .body a { color: var(--link); }
+  .body.blank { color: var(--ink-3); font-size: 14px; }
+
+  .atts { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .atts h2 { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .pic { position: relative; margin: 0; border-radius: 12px; overflow: hidden; background: #eeebe4; min-height: 160px; }
+  .pic.ready { min-height: 0; background: none; }
+  .pic button { display: block; width: 100%; padding: 0; border: 0; background: none; }
+  .pic img { display: block; width: 100%; height: auto; }
+  .pic .state { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; font-size: 13px; color: var(--ink-2); text-align: center; padding: 12px; }
+  .file { border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .file-row { display: flex; align-items: center; gap: 12px; }
+  .badge {
+    flex: none; width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center;
+    font-size: 11px; font-weight: 800; letter-spacing: .04em; color: #fff; background: #6b7588;
+  }
+  .badge.pdf { background: #d9534a; }
+  .badge.video { background: #3b6fd6; }
+  .badge.doc { background: #2f6fbd; }
+  .badge.xls { background: #23845a; }
+  .badge.ppt { background: #d0702c; }
+  .file-name { flex: 1; min-width: 0; }
+  .file-name b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-name span { font-size: 12px; color: var(--ink-3); }
+  .file-actions { display: flex; gap: 8px; flex: none; }
+  .btn.light { background: #edf0f6; color: var(--ink); }
+  a.btn { text-decoration: none; display: inline-block; }
+  .bar { height: 6px; border-radius: 3px; background: #edf0f6; overflow: hidden; margin-top: 10px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--night-1); transition: width .2s ease; }
+  .file video { display: block; width: 100%; margin-top: 10px; border-radius: 10px; background: #000; }
+  .err { color: var(--red); }
+
+  .share-row { margin-top: 22px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .share-note { font-size: 12px; color: var(--ink-3); }
+  .copy-box { width: 100%; font-size: 14px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #fbfaf7; resize: none; }
+
+  /* 沒鑰匙／鑰匙失效 */
+  .gate { text-align: center; background: var(--card); border-radius: 20px; padding: 26px 20px 24px; box-shadow: 0 1px 2px rgba(20,30,50,.07); }
+  .gate h2 { margin: 12px 0 6px; font-size: 19px; }
+  .gate p { margin: 0 auto 4px; max-width: 360px; color: var(--ink-2); font-size: 15px; }
+  .gate button { margin-top: 14px; }
+  .gate svg { display: block; margin: 0 auto; }
+  .px-blink { opacity: 0; animation: pxBlink 3s steps(1) infinite; }
+  .px-bob { animation: pxBob 1.2s steps(1) infinite; }
+  @keyframes pxBlink { 0%, 88% { opacity: 0; } 90%, 94% { opacity: 1; } 96% { opacity: 0; } }
+  @keyframes pxBob { 0% { transform: none; } 50% { transform: translateY(3px); } }
+
+  footer { margin-top: 28px; font-size: 12px; color: var(--ink-3); text-align: center; line-height: 1.9; }
+  footer button { border: 0; background: none; color: var(--ink-2); text-decoration: underline; padding: 0 2px; font-size: 12px; }
+  footer a { color: var(--ink-2); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+    max-width: calc(100% - 32px); background: #1f2638; color: #fff; padding: 10px 16px; border-radius: 12px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* 看大圖 */
+  .viewer { position: fixed; inset: 0; z-index: 30; background: rgba(8,10,16,.94); display: flex; align-items: center; justify-content: center; }
+  .viewer img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .viewer button {
+    position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px;
+    border: 0; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; padding: 8px 16px; font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skel, .px-blink, .px-bob { animation: none; }
+    .post, .toast, .bar i { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="eyebrow">宏燁文旅・已購戶群組</p>
+    <div class="head-row">
+      <h1>住戶記事本</h1>
+      <p class="who" id="who" hidden></p>
+    </div>
+  </header>
+
+  <div class="hint" id="hint" hidden>
+    <p id="hint-text"></p>
+    <button type="button" id="hint-close">知道了</button>
+  </div>
+
+  <section id="gate" class="gate" hidden aria-live="polite">
+    <div id="gate-art"></div>
+    <h2 id="gate-title"></h2>
+    <p id="gate-text"></p>
+    <button type="button" id="gate-retry" hidden>重試</button>
+  </section>
+
+  <section id="loading" hidden aria-label="讀取中">
+    <div class="posts">
+      <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+    </div>
+  </section>
+
+  <section id="list-view" hidden>
+    <input class="search" id="q" type="search" placeholder="搜尋標題、內文、#編號" autocomplete="off" enterkeyhint="search" aria-label="搜尋記事">
+    <div class="chips" id="chips" role="group" aria-label="分類"></div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <ul class="posts" id="posts"></ul>
+  </section>
+
+  <section id="detail-view" hidden></section>
+
+  <footer id="foot">
+    <div>資料由管理員維護・<button type="button" id="reload">重新整理</button></div>
+    <div><a href="../">回入群進度</a></div>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="viewer" id="viewer" hidden role="dialog" aria-label="看大圖">
+  <img id="viewer-img" alt="">
+  <button type="button" id="viewer-close">關閉</button>
+</div>
+
+<script>
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzDjl_OffuHYdwVTxfpVPhahOCCuNf_BeMxBV65VH9AW5_VvA-kcFvc7dChtSXWaVJI/exec';
+  var SITE_URL = 'https://hy-residents.github.io/notes/';
+  var STORE_KEY = 'hyNotesKey';
+  var STORE_HINT = 'hyNotesHintDone';
+  var KEY_RE = /^[0-9a-f]{64}$/;
+  var PID_RE = /^p[0-9a-f]{12}$/;
+  var MAX_PARALLEL = 3;
+  var REFRESH_AFTER = 10 * 60 * 1000;
+
+  var S = {
+    key: null, unit: '', posts: [], byId: {}, cats: [], readChunk: 3145728,
+    cat: '', q: '', booted: false, bootAt: 0, view: '', listY: 0, fromList: false, dead: false
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+  function err(code) { var e = new Error(code); e.code = code; return e; }
+
+  // ───── 網址裡的鑰匙：#k=鑰匙&p=記事ID（鑰匙一直留在網址，iPhone 主畫面圖示才打得開） ─────
+  function readHash() {
+    var o = {};
+    location.hash.replace(/^#/, '').split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i > 0) o[kv.slice(0, i)] = kv.slice(i + 1);
+    });
+    return { k: KEY_RE.test(o.k || '') ? o.k : null, p: PID_RE.test(o.p || '') ? o.p : null };
+  }
+  function hashFor(pid) {
+    var parts = [];
+    if (S.key) parts.push('k=' + S.key);
+    if (pid) parts.push('p=' + pid);
+    return '#' + parts.join('&');
+  }
+  // 換網址時一併拿掉查詢字串（例如 ?openExternalBrowser=1），只留路徑＋#
+  function setHash(pid, push) {
+    var url = location.pathname + hashFor(pid);
+    if (push) history.pushState(null, '', url); else history.replaceState(null, '', url);
+  }
+  function store(name, val) {
+    try {
+      if (val === undefined) return localStorage.getItem(name);
+      if (val === null) localStorage.removeItem(name); else localStorage.setItem(name, val);
+    } catch (e) { /* 無痕模式或被擋：只靠網址 */ }
+    return null;
+  }
+
+  // ───── 跟 Apps Script 溝通：text/plain 的 POST，不帶 cookie ─────
+  function api(body) {
+    body.k = S.key;
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, body.op === 'file' ? 90000 : 30000) : null;
+    return fetch(API_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body),
+      cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (!r.ok) throw err('net');
+      return r.json();
+    }).then(function (j) {
+      if (j && j.ok) return j.data;
+      throw err(j && j.error === 'auth' ? 'auth' : 'fail');
+    }, function (e) {
+      if (e && e.code) throw e;
+      throw err('net');
+    }).finally(function () { if (timer) clearTimeout(timer); });
+  }
+
+  // ───── 畫面切換 ─────
+  function show(which) {
+    ['gate', 'loading', 'list-view', 'detail-view'].forEach(function (id) { $(id).hidden = id !== which; });
+  }
+
+  // 像素橘貓（跟入群進度頁同一隻）
+  function catSvg() {
+    var K = '#2b1d14', pal = { K: K, O: '#f6a54f', o: '#d9822b', W: '#fff4e2', P: '#ff9eb0', B: '#ff7f7f', E: K };
+    var CAT = ['..K..........K..', '.KOK........KOK.', '.KPOK......KOPK.', '.KPPOKKKKKKOPPK.', '.KOOOOooOOOOOOK.', 'KOOOoOOOOoOOOOOK', 'KOOOOOOOOOOOOOOK', 'KOOWEOOOOOOWEOOK', 'KOOEEOOOOOOEEOOK', 'KOBOOOWWWWOOOBOK', 'KOOOOWWPPWWOOOOK', '.KOOOWKWWKWOOOK.', '..KOOOOOOOOOOK..', '.KWWKOOOOOOKWWK.', '.KWWKKKKKKKKWWK.'];
+    var BLINK = ['...OO......OO...', '...KK......KK...'];
+    function rects(rows, oy) {
+      var s = '';
+      rows.forEach(function (r, y) {
+        var x = 0;
+        while (x < r.length) {
+          var c = r.charAt(x);
+          if (c === '.') { x++; continue; }
+          var e = x;
+          while (e < r.length && r.charAt(e) === c) e++;
+          s += '<rect x="' + x + '" y="' + (y + oy) + '" width="' + (e - x) + '" height="1" fill="' + pal[c] + '"/>';
+          x = e;
+        }
+      });
+      return s;
+    }
+    return '<svg class="px-bob" width="64" height="60" viewBox="0 0 16 15" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' +
+      rects(CAT, 0) + '<g class="px-blink">' + rects(BLINK, 7) + '</g></svg>';
+  }
+
+  function showGate(kind, pid) {
+    S.dead = kind !== 'fail';
+    $('gate-art').innerHTML = catSvg(); // 固定的像素圖，沒有外部資料
+    var title, text;
+    if (kind === 'nokey') {
+      title = '這裡要鑰匙才能進來喔';
+      text = pid
+        ? '這是住戶分享的記事。請先用管理員私訊給你的「專屬連結」打開一次，之後再點分享連結就能直接看。'
+        : '住戶記事本只給宏燁文旅已購戶看。請用管理員私訊給你的「專屬連結」開啟。';
+    } else if (kind === 'revoked') {
+      title = '這個連結已經失效了';
+      text = '可能是管理員重新發了新的連結。請向管理員索取新的專屬連結。';
+    } else {
+      title = '暫時讀不到資料';
+      text = '可能是網路不穩，請稍後再試一次。';
+    }
+    $('gate-title').textContent = title;
+    $('gate-text').textContent = text;
+    $('gate-retry').hidden = kind !== 'fail';
+    $('who').hidden = kind !== 'fail' || !S.unit;
+    show('gate');
+  }
+
+  function revoked() {
+    if (S.dead) return;
+    var pid = readHash().p;
+    store(STORE_KEY, null);
+    S.key = null; S.booted = false; S.posts = []; S.byId = {};
+    queue.length = 0;
+    setHash(pid, false);
+    showGate('revoked');
+  }
+
+  // ───── 開機 ─────
+  function start() {
+    var h = readHash();
+    var saved = store(STORE_KEY);
+    var k = h.k || (KEY_RE.test(saved || '') ? saved : null);
+    if (!k) { showGate('nokey', h.p); return; }
+    S.key = k;
+    S.dead = false;
+    if (!h.k || location.search) setHash(h.p, false); // 從儲存補回網址，並拿掉查詢字串
+    boot(false);
+  }
+
+  function boot(silent) {
+    if (!silent) show('loading');
+    return api({ op: 'boot' }).then(function (d) {
+      if (!d || !Array.isArray(d.posts)) throw err('fail');
+      store(STORE_KEY, S.key);
+      S.unit = String(d.unit || '');
+      if (d.readChunk > 0) S.readChunk = d.readChunk;
+      S.posts = d.posts.slice().sort(byDate);
+      S.byId = {};
+      S.posts.forEach(function (p) {
+        S.byId[p.id] = p;
+        p.hay = ('#' + p.no + ' ' + p.title + ' ' + (p.category || '') + ' ' + (p.body || '') + ' ' +
+          (p.attachments || []).map(function (a) { return a.name; }).join(' ')).toLowerCase();
+      });
+      S.cats = [];
+      S.posts.forEach(function (p) { if (p.category && S.cats.indexOf(p.category) < 0) S.cats.push(p.category); });
+      if (S.cat && S.cats.indexOf(S.cat) < 0) S.cat = '';
+      S.booted = true;
+      S.bootAt = Date.now();
+      var who = $('who');
+      who.textContent = /^[0-9]/.test(S.unit) ? S.unit + ' 專屬・請勿轉傳' : S.unit;
+      who.hidden = false;
+      buildChips();
+      renderList();
+      if (silent) { if (S.view === 'list') show('list-view'); return; }
+      route();
+      maybeHint();
+    }).catch(function (e) {
+      if (e && e.code === 'auth') {
+        // 網址上的鑰匙失效，但這台裝置存著另一把用過的：改用存著的那把（例如點到別人轉來的舊連結）
+        var saved = store(STORE_KEY);
+        if (KEY_RE.test(saved || '') && saved !== S.key) {
+          S.key = saved;
+          setHash(readHash().p, false);
+          boot(silent);
+          return;
+        }
+        revoked();
+        return;
+      }
+      if (silent) return;
+      showGate('fail');
+    });
+  }
+
+  // 排序：置頂在最前，其餘依日期新到舊（有原始日期用原始日期，沒有就用發布日期）
+  function byDate(a, b) {
+    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    var da = a.originalDate || String(a.createdAt || '').slice(0, 10);
+    var db = b.originalDate || String(b.createdAt || '').slice(0, 10);
+    if (da !== db) return da < db ? 1 : -1;
+    if (a.createdAt !== b.createdAt) return String(a.createdAt) < String(b.createdAt) ? 1 : -1;
+    return b.no - a.no;
+  }
+
+  function route() {
+    if (!S.booted) return;
+    var h = readHash();
+    if (h.k && h.k !== S.key) { start(); return; } // 換了一把新鑰匙
+    if (!h.k) setHash(h.p, false);
+    if (h.p) {
+      var p = S.byId[h.p];
+      if (p) { showDetail(p); return; }
+      toast('這則記事已不存在，或暫時隱藏了');
+      setHash(null, false);
+    }
+    showList();
+  }
+
+  // ───── 列表 ─────
+  function buildChips() {
+    var box = $('chips');
+    box.replaceChildren();
+    box.hidden = S.cats.length < 2;
+    [''].concat(S.cats).forEach(function (c) {
+      var b = el('button', 'chip', c || '全部');
+      b.type = 'button';
+      b.dataset.cat = c;
+      b.setAttribute('aria-pressed', String(S.cat === c));
+      box.appendChild(b);
+    });
+  }
+
+  function shortDate(s) { // 'yyyy-MM-dd…' → 'yyyy/M/d'
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+    return m ? m[1] + '/' + Number(m[2]) + '/' + Number(m[3]) : '';
+  }
+  function dateTime(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(s || '');
+    return m ? shortDate(s) + ' ' + m[4] + ':' + m[5] : shortDate(s);
+  }
+  function attSummary(atts) {
+    var n = { image: 0, video: 0, other: 0 };
+    (atts || []).forEach(function (a) { if (a.kind === 'image') n.image++; else if (a.kind === 'video') n.video++; else n.other++; });
+    var out = [];
+    if (n.image) out.push('照片 ' + n.image);
+    if (n.video) out.push('影片 ' + n.video);
+    if (n.other) out.push('檔案 ' + n.other);
+    return out.join('・');
+  }
+  function metaLine(p, withDate) {
+    var m = el('span', 'meta');
+    m.appendChild(el('span', 'no', '#' + p.no));
+    if (p.pinned) m.appendChild(el('span', 'tag pin', '置頂'));
+    if (p.category) m.appendChild(el('span', 'tag cat', p.category));
+    if (withDate) m.appendChild(el('span', 'date', shortDate(p.originalDate || p.createdAt)));
+    return m;
+  }
+
+  function renderList() {
+    var q = S.q.trim().toLowerCase();
+    var list = S.posts.filter(function (p) {
+      return (!S.cat || p.category === S.cat) && (!q || p.hay.indexOf(q) >= 0);
+    });
+    var ul = $('posts');
+    ul.replaceChildren();
+    if (!S.posts.length) {
+      ul.appendChild(el('li', 'empty', '管理員還沒放任何記事。'));
+    } else if (!list.length) {
+      var li = el('li', 'empty');
+      li.appendChild(el('div', null, '找不到符合的記事'));
+      var clear = el('button', null, '清除搜尋');
+      clear.type = 'button';
+      clear.id = 'clear-search';
+      li.appendChild(clear);
+      ul.appendChild(li);
+    }
+    list.forEach(function (p) {
+      var li = el('li');
+      var b = el('button', 'post' + (p.pinned ? ' pinned' : ''));
+      b.type = 'button';
+      b.dataset.id = p.id;
+      b.appendChild(metaLine(p, true));
+      b.appendChild(el('span', 'post-title', p.title));
+      var ex = (p.body || '').replace(/\s+/g, ' ').trim();
+      if (ex) b.appendChild(el('span', 'excerpt', ex.slice(0, 120)));
+      var sum = attSummary(p.attachments);
+      if (sum) b.appendChild(el('span', 'att-sum', sum));
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    $('count').textContent = !S.posts.length ? '' : (q || S.cat) ? '找到 ' + list.length + ' 則' : '共 ' + S.posts.length + ' 則';
+  }
+
+  function showList() {
+    S.view = 'list';
+    S.fromList = false;
+    document.title = '宏燁文旅｜住戶記事本';
+    show('list-view');
+    var y = S.listY;
+    requestAnimationFrame(function () { window.scrollTo(0, y); });
+  }
+
+  function openPost(id) {
+    S.listY = window.scrollY;
+    setHash(id, true);
+    S.fromList = true;
+    route();
+  }
+
+  function goBack() {
+    if (S.fromList) { history.back(); return; } // popstate 會切回列表
+    setHash(null, false);
+    route();
+  }
+
+  // ───── 單篇 ─────
+  var LINK_RE = /https?:\/\/[^\s<>"'「」『』（）]+/g;
+  function linkify(box, text) {
+    var last = 0, m;
+    LINK_RE.lastIndex = 0;
+    while ((m = LINK_RE.exec(text))) {
+      var url = m[0].replace(/[.,!?;:，。！？、；：)\]]+$/, '');
+      var end = m.index + url.length;
+      var ok = false;
+      try { var u = new URL(url); ok = u.protocol === 'https:' || u.protocol === 'http:'; } catch (e) { ok = false; }
+      if (!ok) continue;
+      if (m.index > last) box.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var a = el('a', null, url);
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      box.appendChild(a);
+      last = end;
+      LINK_RE.lastIndex = end;
+    }
+    if (last < text.length) box.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function sizeText(n) {
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+    return Math.max(1, Math.round(n / 1024)) + ' KB';
+  }
+  function badgeOf(a) {
+    if (a.kind === 'pdf') return ['pdf', 'PDF'];
+    if (a.kind === 'video') return ['video', '影片'];
+    var ext = (a.name.split('.').pop() || '').toLowerCase();
+    if (ext === 'doc' || ext === 'docx') return ['doc', 'DOC'];
+    if (ext === 'xls' || ext === 'xlsx') return ['xls', 'XLS'];
+    if (ext === 'ppt' || ext === 'pptx') return ['ppt', 'PPT'];
+    return ['', '檔案'];
+  }
+
+  function showDetail(p) {
+    S.view = 'detail';
+    document.title = '#' + p.no + ' ' + p.title + '｜住戶記事本';
+    var box = $('detail-view');
+    box.replaceChildren();
+
+    var back = el('button', 'back');
+    back.type = 'button';
+    back.id = 'back';
+    back.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    back.appendChild(document.createTextNode('返回列表'));
+    box.appendChild(back);
+
+    var sheet = el('article', 'sheet');
+    sheet.appendChild(metaLine(p, false));
+    sheet.appendChild(el('h2', 'd-title', p.title));
+
+    var dl = el('dl', 'dates');
+    function row(k, v) { if (!v) return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v)); }
+    row('原始日期', shortDate(p.originalDate));
+    row('來源', p.source);
+    row('發布', shortDate(p.createdAt));
+    if (p.updatedAt && p.updatedAt !== p.createdAt) row('最後修改', dateTime(p.updatedAt));
+    sheet.appendChild(dl);
+
+    var body = el('div', 'body' + (p.body ? '' : ' blank'));
+    if (p.body) linkify(body, p.body); else body.textContent = '（這則只有附件）';
+    sheet.appendChild(body);
+
+    var atts = p.attachments || [];
+    if (atts.length) {
+      var sec = el('section', 'atts');
+      sec.appendChild(el('h2', null, '附件（' + atts.length + '）'));
+      atts.forEach(function (a) { sec.appendChild(a.kind === 'image' ? picItem(a) : fileItem(a)); });
+      sheet.appendChild(sec);
+    }
+
+    var share = el('div', 'share-row');
+    var sb = el('button', 'btn light', '分享這則');
+    sb.type = 'button';
+    sb.addEventListener('click', function () { sharePost(p, share); });
+    share.appendChild(sb);
+    share.appendChild(el('span', 'share-note', '複製的連結不含你的鑰匙，可以放心貼到 LINE 群。'));
+    sheet.appendChild(share);
+
+    box.appendChild(sheet);
+    show('detail-view');
+    window.scrollTo(0, 0);
+  }
+
+  // 照片：打開就自動載入
+  function picItem(a) {
+    var fig = el('figure', 'pic');
+    var st = el('div', 'state', '照片載入中…');
+    fig.appendChild(st);
+    function go(priority) {
+      st.textContent = '照片載入中…';
+      loadFile(a, priority).then(function (f) {
+        var b = el('button');
+        b.type = 'button';
+        b.setAttribute('aria-label', '看大圖：' + a.name);
+        var img = el('img');
+        img.alt = a.name;
+        img.src = f.url;
+        b.appendChild(img);
+        b.addEventListener('click', function () { openViewer(f.url, a.name); });
+        fig.replaceChildren(b);
+        fig.classList.add('ready');
+      }, function () {
+        st.replaceChildren(el('span', 'err', '照片載入失敗'));
+        var r = el('button', 'btn light', '重試');
+        r.type = 'button';
+        r.addEventListener('click', function () { go(true); });
+        st.appendChild(r);
+      });
+    }
+    go(false);
+    return fig;
+  }
+
+  // 影片、PDF、Office 檔：點了才下載（省流量）
+  function fileItem(a) {
+    var card = el('div', 'file');
+    var rowEl = el('div', 'file-row');
+    var bd = badgeOf(a);
+    rowEl.appendChild(el('span', 'badge ' + bd[0], bd[1]));
+    var nm = el('div', 'file-name');
+    nm.appendChild(el('b', null, a.name));
+    var info = el('span', null, sizeText(a.size));
+    nm.appendChild(info);
+    rowEl.appendChild(nm);
+    var acts = el('div', 'file-actions');
+    rowEl.appendChild(acts);
+    card.appendChild(rowEl);
+
+    var cached = files[a.attId];
+    if (cached && cached.url) { ready(cached); return card; }
+
+    var load = el('button', 'btn', a.kind === 'video' ? '載入影片' : '下載');
+    load.type = 'button';
+    acts.appendChild(load);
+    load.addEventListener('click', function () {
+      acts.replaceChildren();
+      var bar = el('div', 'bar');
+      var fill = el('i');
+      bar.appendChild(fill);
+      card.appendChild(bar);
+      info.textContent = sizeText(a.size) + '・下載中 0%';
+      loadFile(a, true, function (k) {
+        fill.style.width = Math.round(k * 100) + '%';
+        info.textContent = sizeText(a.size) + '・下載中 ' + Math.round(k * 100) + '%';
+      }).then(function (f) { bar.remove(); ready(f); }, function () {
+        bar.remove();
+        info.replaceChildren(document.createTextNode(sizeText(a.size) + '・'), el('span', 'err', '下載失敗'));
+        acts.appendChild(load);
+        load.textContent = '重試';
+      });
+    });
+
+    function ready(f) {
+      info.textContent = sizeText(a.size);
+      acts.replaceChildren();
+      if (a.kind === 'video') {
+        var v = el('video');
+        v.controls = true;
+        v.setAttribute('playsinline', '');
+        v.preload = 'metadata';
+        v.src = f.url;
+        card.appendChild(v);
+      } else if (a.kind === 'pdf') {
+        var open = el('a', 'btn', '打開');
+        open.href = f.url;
+        open.target = '_blank';
+        open.rel = 'noopener';
+        acts.appendChild(open);
+      }
+      acts.appendChild(saveButton(f, a));
+    }
+    return card;
+  }
+
+  // 存檔：手機上用系統分享選單（可存到「檔案」或用別的 App 開），不支援就用下載
+  function saveButton(f, a) {
+    var file = null;
+    try { file = new File([f.blob], a.name, { type: a.mime }); } catch (e) { file = null; }
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (touch && file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      var b = el('button', 'btn light', '存檔');
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        navigator.share({ files: [file] }).catch(function () { /* 使用者取消 */ });
+      });
+      return b;
+    }
+    var d = el('a', 'btn light', '存檔');
+    d.href = f.url;
+    d.download = a.name;
+    return d;
+  }
+
+  // ───── 下載附件：每段 3 MB，最多同時 3 段，失敗自動重試 2 次 ─────
+  var files = {};
+  var queue = [];
+  var active = 0;
+
+  function loadFile(a, priority, onProgress) {
+    var f = files[a.attId];
+    if (f && f.url) return Promise.resolve(f);
+    if (!f || f.failed) {
+      f = files[a.attId] = { att: a, parts: [], got: 0, listeners: [], failed: false };
+      var n = Math.max(1, Math.ceil(a.size / S.readChunk));
+      f.left = n;
+      f.promise = new Promise(function (res, rej) { f.res = res; f.rej = rej; });
+      f.promise.catch(function () {});
+      var tasks = [];
+      for (var i = 0; i < n; i++) tasks.push({ f: f, i: i, off: i * S.readChunk, tries: 0 });
+      if (priority) queue.unshift.apply(queue, tasks); else queue.push.apply(queue, tasks);
+    } else if (priority) {
+      var mine = queue.filter(function (t) { return t.f === f; });
+      var rest = queue.filter(function (t) { return t.f !== f; });
+      queue.length = 0;
+      queue.push.apply(queue, mine.concat(rest));
+    }
+    if (onProgress) { f.listeners.push(onProgress); onProgress(f.got / a.size); }
+    pump();
+    return f.promise;
+  }
+
+  function pump() {
+    while (active < MAX_PARALLEL && queue.length) {
+      var t = queue.shift();
+      if (t.f.failed) continue;
+      active++;
+      runChunk(t).then(done, done);
+    }
+    function done() { active--; pump(); }
+  }
+
+  function b64bytes(s) {
+    var bin = atob(s), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+
+  function runChunk(t) {
+    var f = t.f, size = f.att.size;
+    var want = Math.min(S.readChunk, size - t.off);
+    return api({ op: 'file', attId: f.att.attId, offset: t.off }).then(function (d) {
+      var bytes = b64bytes(d.data);
+      if (bytes.length !== want) throw err('fail');
+      f.parts[t.i] = bytes;
+      f.got += want;
+      f.left--;
+      f.listeners.forEach(function (fn) { fn(f.got / size); });
+      if (f.left === 0) {
+        f.blob = new Blob(f.parts, { type: f.att.mime });
+        f.parts = null;
+        f.url = URL.createObjectURL(f.blob);
+        f.listeners = [];
+        f.res(f);
+      }
+    }).catch(function (e) {
+      if (e && e.code === 'auth') { f.failed = true; f.rej(e); revoked(); return; }
+      if (++t.tries <= 2 && !f.failed) {
+        return new Promise(function (r) { setTimeout(r, 1500 * t.tries); }).then(function () { queue.unshift(t); });
+      }
+      f.failed = true;
+      f.listeners = [];
+      f.rej(e);
+    });
+  }
+
+  // ───── 分享、提示、看大圖 ─────
+  function sharePost(p, row) {
+    var text = '記事 #' + p.no + '｜' + p.title + '\n' + SITE_URL + '#p=' + p.id;
+    copyText(text).then(function (ok) {
+      if (ok) { toast('已複製，可以貼到 LINE 群'); return; }
+      var old = row.querySelector('.copy-box');
+      if (old) old.remove();
+      var ta = el('textarea', 'copy-box');
+      ta.readOnly = true;
+      ta.rows = 3;
+      ta.value = text;
+      row.appendChild(ta);
+      row.appendChild(el('span', 'share-note', '這台裝置不能自動複製，請長按上面的文字選取後複製。'));
+      ta.focus();
+      ta.select();
+    });
+  }
+  function copyText(text) {
+    function legacy() {
+      var ta = el('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      return ok;
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacy(); });
+    }
+    return Promise.resolve(legacy());
+  }
+
+  function maybeHint() {
+    if (store(STORE_HINT)) return;
+    var standalone = navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    if (standalone) return;
+    var ua = navigator.userAgent, text = '';
+    if (/ Line\//i.test(ua)) {
+      text = '在 LINE 裡打開的話，關掉後下次要重找連結。建議從右上角選單改用手機的瀏覽器開啟，再加到主畫面，以後一點就開。';
+    } else if (navigator.standalone === false) {
+      text = '加到主畫面，以後一點就開：在 Safari 點「分享」（新版 iOS 在網址列旁的「⋯」裡），再選「加入主畫面」。';
+    } else if (/Android/i.test(ua)) {
+      text = '加到主畫面，以後一點就開：點瀏覽器右上角的選單，選「加到主畫面」。';
+    }
+    if (!text) return;
+    $('hint-text').textContent = text;
+    $('hint').hidden = false;
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  function openViewer(url, name) {
+    $('viewer-img').src = url;
+    $('viewer-img').alt = name;
+    $('viewer').hidden = false;
+    document.body.classList.add('locked');
+    $('viewer-close').focus();
+  }
+  function closeViewer() {
+    $('viewer').hidden = true;
+    $('viewer-img').removeAttribute('src');
+    document.body.classList.remove('locked');
+  }
+
+  // ───── 事件 ─────
+  $('posts').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.post');
+    if (b) { openPost(b.dataset.id); return; }
+    if (ev.target.closest('#clear-search')) {
+      S.q = ''; S.cat = ''; $('q').value = '';
+      buildChips(); renderList();
+    }
+  });
+  $('chips').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.chip');
+    if (!b) return;
+    S.cat = b.dataset.cat;
+    buildChips();
+    renderList();
+  });
+  $('q').addEventListener('input', function () { S.q = this.value; renderList(); });
+  $('detail-view').addEventListener('click', function (ev) { if (ev.target.closest('#back')) goBack(); });
+  $('gate-retry').addEventListener('click', function () { start(); });
+  $('reload').addEventListener('click', function () { if (S.key) boot(false); else start(); });
+  $('hint-close').addEventListener('click', function () { $('hint').hidden = true; store(STORE_HINT, '1'); });
+  $('viewer').addEventListener('click', closeViewer);
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('viewer').hidden) closeViewer(); });
+  window.addEventListener('popstate', function () { if (!$('viewer').hidden) closeViewer(); route(); });
+  // 主畫面圖示隔天再打開時，頁面可能是從記憶體還原的：太久沒更新就在背景重抓
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && S.booted && Date.now() - S.bootAt > REFRESH_AFTER) boot(true);
+  });
+
+  start();
+</script>
+</body>
+</html>
