@@ -40,7 +40,7 @@
     line-height: 1.5;
   }
   body.locked { overflow: hidden; }
-  button, input { font: inherit; color: inherit; }
+  button, input, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
 
@@ -162,6 +162,35 @@
   .share-row { margin-top: 22px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
   .share-note { font-size: 12px; color: var(--ink-3); }
   .copy-box { width: 100%; font-size: 14px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #fbfaf7; resize: none; }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  /* 留言 */
+  .cmts { margin-top: 14px; }
+  .cmts-h { margin: 0 0 12px; font-size: 16px; }
+  .cmt-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .cmt { padding: 10px 12px; border-radius: 12px; background: #f7f5f0; }
+  .cmt.admin { background: #eef2fb; box-shadow: inset 3px 0 0 var(--night-1); }
+  .cmt-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); min-height: 24px; }
+  .cmt-who {
+    font-weight: 800; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line);
+    border-radius: 6px; padding: 0 7px; font-variant-numeric: tabular-nums;
+  }
+  .cmt.admin .cmt-who { background: var(--night-1); border-color: var(--night-1); color: #fff; }
+  .cmt-at { font-variant-numeric: tabular-nums; }
+  .cmt-del { margin-left: auto; border: 0; background: none; color: var(--ink-3); font-size: 13px; padding: 4px 6px; border-radius: 6px; }
+  .cmt-del.armed { color: #fff; background: var(--red); font-weight: 700; }
+  .cmt-body { margin-top: 4px; font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmt-body a { color: var(--link); }
+  .cmt-state { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 2px; color: var(--ink-3); font-size: 14px; }
+  .cmt-form { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .cmt-note { margin: 0 0 8px; font-size: 12px; color: var(--ink-3); }
+  .cmt-form textarea {
+    display: block; width: 100%; min-height: 88px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: #fbfaf7; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.6; resize: vertical;
+  }
+  .cmt-form textarea:focus { outline: 2px solid #9cb8f0; outline-offset: 0; border-color: transparent; background: var(--card); }
+  .cmt-row { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+  .cmt-count { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
   /* 沒鑰匙／鑰匙失效 */
   .gate { text-align: center; background: var(--card); border-radius: 20px; padding: 26px 20px 24px; box-shadow: 0 1px 2px rgba(20,30,50,.07); }
@@ -258,9 +287,14 @@
   var MAX_PARALLEL = 3;
   var REFRESH_AFTER = 10 * 60 * 1000;
 
+  var CMT_MAX = 500;
   var S = {
     key: null, unit: '', posts: [], byId: {}, cats: [], readChunk: 3145728,
-    cat: '', q: '', booted: false, bootAt: 0, view: '', listY: 0, fromList: false, dead: false
+    cat: '', q: '', booted: false, bootAt: 0, view: '', listY: 0, fromList: false, dead: false,
+    counts: {},      // 每篇看得到的留言數 { 記事ID: n }
+    cmt: null,       // 正在看的那篇的留言 { postId, items（null＝載入中）, error（''／'fail'／'gone'） }
+    drafts: {},      // 還沒送出的留言草稿，換篇再回來還在
+    sending: false
   };
   var $ = function (id) { return document.getElementById(id); };
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -314,7 +348,8 @@
       return r.json();
     }).then(function (j) {
       if (j && j.ok) return j.data;
-      throw err(j && j.error === 'auth' ? 'auth' : 'fail');
+      var code = j && j.error;
+      throw err(code === 'auth' || code === 'slow' || code === 'gone' ? code : 'fail');
     }, function (e) {
       if (e && e.code) throw e;
       throw err('net');
@@ -401,6 +436,7 @@
       if (!d || !Array.isArray(d.posts)) throw err('fail');
       store(STORE_KEY, S.key);
       S.unit = String(d.unit || '');
+      S.counts = d.counts && typeof d.counts === 'object' ? d.counts : {};
       if (d.readChunk > 0) S.readChunk = d.readChunk;
       S.posts = d.posts.slice().sort(byDate);
       S.byId = {};
@@ -419,7 +455,11 @@
       who.hidden = false;
       buildChips();
       renderList();
-      if (silent) { if (S.view === 'list') show('list-view'); return; }
+      if (silent) {
+        if (S.view === 'list') show('list-view');
+        else if (S.view === 'detail' && S.cmt) loadComments(S.cmt.postId, true); // 開著的那篇，留言也一起更新
+        return;
+      }
       route();
       maybeHint();
     }).catch(function (e) {
@@ -531,7 +571,7 @@
       b.appendChild(el('span', 'post-title', p.title));
       var ex = (p.body || '').replace(/\s+/g, ' ').trim();
       if (ex) b.appendChild(el('span', 'excerpt', ex.slice(0, 120)));
-      var sum = attSummary(p.attachments);
+      var sum = [attSummary(p.attachments), S.counts[p.id] ? '留言 ' + S.counts[p.id] : ''].filter(Boolean).join('・');
       if (sum) b.appendChild(el('span', 'att-sum', sum));
       li.appendChild(b);
       ul.appendChild(li);
@@ -644,8 +684,194 @@
     sheet.appendChild(share);
 
     box.appendChild(sheet);
+    box.appendChild(commentsCard(p));
     show('detail-view');
     window.scrollTo(0, 0);
+    loadComments(p.id, false);
+  }
+
+  // ───── 留言 ─────
+  function commentsCard(p) {
+    S.cmt = { postId: p.id, items: null, error: '' };
+    var card = el('section', 'sheet cmts');
+    card.setAttribute('aria-labelledby', 'cmts-h');
+    var h = el('h2', 'cmts-h', '留言');
+    h.id = 'cmts-h';
+    card.appendChild(h);
+    var list = el('div', 'cmt-list');
+    list.id = 'cmt-list';
+    list.setAttribute('aria-live', 'polite');
+    card.appendChild(list);
+
+    var form = el('form', 'cmt-form');
+    form.id = 'cmt-form';
+    form.noValidate = true;
+    form.appendChild(el('p', 'cmt-note', /^[0-9]/.test(S.unit)
+      ? '會顯示你的戶別（' + S.unit + '），所有已購戶都看得到；不當留言管理員會隱藏。'
+      : '你用的是管理員預覽連結，留言會顯示為「管理員」。'));
+    var ta = el('textarea');
+    ta.id = 'cmt-text';
+    ta.rows = 3;
+    ta.maxLength = CMT_MAX;
+    ta.placeholder = '寫下你的留言…';
+    ta.setAttribute('aria-label', '留言內容');
+    ta.value = S.drafts[p.id] || '';
+    ta.addEventListener('input', function () { S.drafts[p.id] = ta.value; updateComposer(); });
+    ta.addEventListener('keydown', function (ev) {      // 電腦上 Ctrl／⌘＋Enter 直接送出
+      if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); sendComment(); }
+    });
+    form.appendChild(ta);
+    var row = el('div', 'cmt-row');
+    var cnt = el('span', 'cmt-count');
+    cnt.id = 'cmt-count';
+    var send = el('button', 'btn', '送出');
+    send.type = 'submit';
+    send.id = 'cmt-send';
+    row.appendChild(cnt);
+    row.appendChild(send);
+    form.appendChild(row);
+    form.addEventListener('submit', function (ev) { ev.preventDefault(); sendComment(); });
+    card.appendChild(form);
+    renderComments();
+    updateComposer(ta, cnt, send);
+    return card;
+  }
+
+  function updateComposer(ta, cnt, send) {
+    ta = ta || $('cmt-text'); cnt = cnt || $('cmt-count'); send = send || $('cmt-send');
+    if (!ta) return;
+    cnt.textContent = ta.value.length + ' / ' + CMT_MAX;
+    send.disabled = S.sending || !ta.value.trim();
+    send.textContent = S.sending ? '送出中…' : '送出';
+  }
+
+  // 'M/D HH:mm'；不是今年才加年份
+  function cmtTime(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(s || '');
+    if (!m) return '';
+    var md = Number(m[2]) + '/' + Number(m[3]) + ' ' + m[4] + ':' + m[5];
+    return Number(m[1]) === new Date().getFullYear() ? md : m[1] + '/' + md;
+  }
+
+  function renderComments() {
+    var list = $('cmt-list');
+    if (!list || !S.cmt) return;
+    var c = S.cmt;
+    list.replaceChildren();
+    $('cmts-h').textContent = c.items ? '留言（' + c.items.length + '）' : '留言';
+    $('cmt-form').hidden = c.error === 'gone';
+    if (c.error && !c.items) {
+      var st = el('div', 'cmt-state');
+      st.appendChild(el('span', null, c.error === 'gone' ? '這則記事已隱藏，不能留言。' : '留言暫時載入不了。'));
+      if (c.error !== 'gone') {
+        var retry = el('button', 'btn light', '重試');
+        retry.type = 'button';
+        retry.id = 'cmt-retry';
+        st.appendChild(retry);
+      }
+      list.appendChild(st);
+      return;
+    }
+    if (!c.items) { list.appendChild(el('div', 'cmt-state', '留言載入中…')); return; }
+    if (!c.items.length) { list.appendChild(el('div', 'cmt-state', '還沒有人留言。')); return; }
+    c.items.forEach(function (it) { list.appendChild(commentItem(it)); });
+  }
+
+  function commentItem(it) {
+    var item = el('div', 'cmt' + (it.admin ? ' admin' : ''));
+    var head = el('div', 'cmt-head');
+    head.appendChild(el('span', 'cmt-who', it.who));
+    head.appendChild(el('span', 'cmt-at', cmtTime(it.at)));
+    if (it.mine) {
+      var del = el('button', 'cmt-del', '刪除');
+      del.type = 'button';
+      del.dataset.id = it.id;
+      head.appendChild(del);
+    }
+    item.appendChild(head);
+    var body = el('div', 'cmt-body');
+    linkify(body, String(it.body || ''));
+    item.appendChild(body);
+    return item;
+  }
+
+  function applyComments(pid, d) {
+    S.counts[pid] = d.items.length;
+    if (!S.counts[pid]) delete S.counts[pid];
+    renderList();                                  // 回列表時留言數是新的
+    if (!S.cmt || S.cmt.postId !== pid) return;    // 已經換到別篇
+    S.cmt.items = d.items;
+    S.cmt.error = '';
+    renderComments();
+  }
+
+  function commentError(pid, e) {
+    if (e && e.code === 'auth') { revoked(); return true; }
+    if (e && e.code === 'gone' && S.cmt && S.cmt.postId === pid) {
+      S.cmt.error = 'gone';
+      S.cmt.items = null;
+      renderComments();
+    }
+    return false;
+  }
+
+  // keep＝背景更新：失敗就保留原本看到的，不閃「載入中」
+  function loadComments(pid, keep) {
+    if (!keep) { S.cmt.items = null; S.cmt.error = ''; renderComments(); }
+    api({ op: 'comments', postId: pid }).then(function (d) {
+      if (!d || !Array.isArray(d.items)) throw err('fail');
+      applyComments(pid, d);
+    }).catch(function (e) {
+      if (commentError(pid, e) || keep) return;
+      if (S.cmt && S.cmt.postId === pid && (!e || e.code !== 'gone')) { S.cmt.error = 'fail'; renderComments(); }
+    });
+  }
+
+  function sendComment() {
+    var ta = $('cmt-text');
+    if (!ta || S.sending || !S.cmt) return;
+    var text = ta.value;
+    if (!text.trim()) { ta.focus(); return; }
+    if (text.length > CMT_MAX) { toast('留言最多 ' + CMT_MAX + ' 字'); return; }
+    var pid = S.cmt.postId;
+    S.sending = true;
+    updateComposer();
+    api({ op: 'comment', postId: pid, body: text }).then(function (d) {
+      if (!d || !Array.isArray(d.items)) throw err('fail');
+      S.drafts[pid] = '';
+      var cur = $('cmt-text');
+      if (cur && S.cmt && S.cmt.postId === pid) cur.value = '';
+      applyComments(pid, d);
+      toast('留言已送出');
+    }).catch(function (e) {
+      if (commentError(pid, e)) return;           // 打好的字留在框裡
+      toast(e && e.code === 'slow' ? '留言太頻繁了，請稍等一下' : e && e.code === 'gone' ? '這則記事已隱藏，不能留言' : '沒送出，請再試一次');
+    }).finally(function () {
+      S.sending = false;
+      updateComposer();
+    });
+  }
+
+  // 刪除自己的留言：按一下變「確定刪除？」，3.5 秒內再按一次才刪
+  function deleteComment(btn) {
+    if (!btn.classList.contains('armed')) {
+      btn.classList.add('armed');
+      btn.textContent = '確定刪除？';
+      btn._t = setTimeout(function () { btn.classList.remove('armed'); btn.textContent = '刪除'; }, 3500);
+      return;
+    }
+    clearTimeout(btn._t);
+    btn.disabled = true;
+    var pid = S.cmt.postId;
+    api({ op: 'uncomment', commentId: btn.dataset.id }).then(function (d) {
+      if (!d || !Array.isArray(d.items)) throw err('fail');
+      applyComments(pid, d);
+      toast('留言已刪除');
+    }).catch(function (e) {
+      if (e && e.code === 'auth') { revoked(); return; }
+      toast(e && e.code === 'gone' ? '這則留言已經不在了' : '沒刪成功，請再試一次');
+      loadComments(pid, true);
+    });
   }
 
   // 照片：打開就自動載入
@@ -924,7 +1150,12 @@
     renderList();
   });
   $('q').addEventListener('input', function () { S.q = this.value; renderList(); });
-  $('detail-view').addEventListener('click', function (ev) { if (ev.target.closest('#back')) goBack(); });
+  $('detail-view').addEventListener('click', function (ev) {
+    if (ev.target.closest('#back')) { goBack(); return; }
+    var del = ev.target.closest('.cmt-del');
+    if (del && !del.disabled) { deleteComment(del); return; }
+    if (ev.target.closest('#cmt-retry') && S.cmt) loadComments(S.cmt.postId, false);
+  });
   $('gate-retry').addEventListener('click', function () { start(); });
   $('reload').addEventListener('click', function () { if (S.key) boot(false); else start(); });
   $('hint-close').addEventListener('click', function () { $('hint').hidden = true; store(STORE_HINT, '1'); });
