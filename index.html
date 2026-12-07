@@ -37,6 +37,7 @@
   button { font: inherit; color: inherit; cursor: pointer; }
 
   .wrap {
+    position: relative;
     max-width: 540px;
     margin: 0 auto;
     padding: calc(28px + env(safe-area-inset-top)) 18px calc(36px + env(safe-area-inset-bottom));
@@ -200,12 +201,44 @@
   footer { margin-top: 28px; font-size: 12px; color: var(--ink-3); text-align: center; line-height: 1.8; }
   footer button { border: 0; background: none; color: var(--ink-2); text-decoration: underline; padding: 0 2px; font-size: 12px; }
 
+  /* 點窗戶跳出來的像素角色（放在 .wrap 層，才不會被卡片的 overflow 切掉） */
+  .pop {
+    position: absolute; z-index: 5; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center;
+    transform: translate(-50%, -100%);
+  }
+  .pop-bub { display: flex; flex-direction: column; align-items: center; animation: popBub .2s steps(2) .45s both; }
+  .pop-bub.out { animation: none; opacity: 0; transition: opacity .2s; }
+  .pop-say {
+    background: #fff; color: #2b1d14; font-size: 13px; font-weight: 700; line-height: 1.4;
+    padding: 3px 10px; border: 3px solid #2b1d14; white-space: nowrap;
+    clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px);
+  }
+  .pop-tail { display: block; margin-top: -3px; }
+  .pop-clip { overflow: hidden; margin-top: 2px; }
+  .pop-clip svg { display: block; }
+  .pop-rise { animation: popRise .5s steps(6) both; }
+  .pop-sink { animation: popSink .3s steps(4) both; }
+  .pop-sill { width: 42px; height: 3px; background: #b9824a; border-top: 3px solid #e8b878; }
+  .px-a { animation: pxA .6s steps(1) .5s infinite; }
+  .px-b { opacity: 0; animation: pxB .6s steps(1) .5s infinite; }
+  .px-blink { opacity: 0; animation: pxBlink 3s steps(1) infinite; }
+  .px-bob { animation: pxBob 1.2s steps(1) .6s infinite; }
+  @keyframes popBub { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes popRise { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes popSink { to { transform: translateY(100%); } }
+  @keyframes pxA { 0% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes pxB { 0% { opacity: 0; } 50% { opacity: 1; } }
+  @keyframes pxBlink { 0%, 88% { opacity: 0; } 90%, 94% { opacity: 1; } 96% { opacity: 0; } }
+  @keyframes pxBob { 0% { transform: none; } 50% { transform: translateY(3px); } }
+
   @media (min-width: 480px) {
     .row { grid-template-columns: 34px repeat(8, minmax(0, 1fr)) 24px; gap: 7px; margin-bottom: 7px; }
     .fl, .cnt { font-size: 13px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .win, .loading .win, .win.light-up { animation: none; transition: none; }
+    .pop-bub, .pop-rise, .pop-sink, .px-a, .px-b, .px-blink, .px-bob { animation: none; }
   }
 </style>
 </head>
@@ -280,6 +313,7 @@
     var facade = $('facade');
     facade.replaceChildren();
     selected = null;
+    hidePop(true);
     var order = 0;
     var lastRow = floors.length - 1;
 
@@ -327,7 +361,139 @@
     var b = el('b', null, win.dataset.floor + ' 樓 ' + win.dataset.unit + ' 戶');
     p.appendChild(b);
     p.appendChild(document.createTextNode('　' + LABEL[win.dataset.state]));
+    showPop(win);
   }
+
+  // ───── 點窗戶跳出來的像素角色（純裝飾；戶別資訊以下方那行字為準） ─────
+  // 每個字母是一格像素：K 外框、H 頭髮、S 皮膚、C 衣服……「.」是透明
+  var PX = (function () {
+    var INK = '#2b1d14';
+    var PERSON_PAL = { K: INK, S: '#ffd5b0', B: '#ff9e9e', M: '#c0533f', W: '#ffffff', k: '#9aa3b5', D: '#8fd3ff', P: '#ff8fb1', p: '#e0567f' };
+    var CAT_PAL = { K: INK, O: '#f6a54f', o: '#d9822b', W: '#fff4e2', P: '#ff9eb0', B: '#ff7f7f', E: INK };
+    var HAIR = ['#4a2c1d', '#1f1b24', '#b0602a', '#7d7f8a'];
+    var SHIRT = ['#4f8df5', '#ef7b6a', '#5bb98c', '#a77be0', '#f3b23f'];
+    var PERSON = ['....KKKKKKKK....', '...KHHHHHHHHK...', '..KHHHHHHHHHHK..', '..KHHHHHHHHHHK..', '.KHHHSSSSSSHHHK.', '.KHHSSSSSSSSHHK.', '.KHSSSSSSSSSSHK.', '.KHSSESSSSESSHK.', '.KHSSESSSSESSHK.', '.KSBSSSSSSSSBSK.', '..KSSSSMMSSSSK..', '...KKSSSSSSKK...', '....KCCCCCCK....', '..KKCCCCCCCCKK..', '.KCCCCCCCCCCCCK.', '.KCCCCCCCCCCCCK.'];
+    var BLINK = ['.....S....S.....', '.....K....K.....'];
+    var BOW = ['...........PpP..', '...........P.P..'];
+    var ARM_A = ['.................KK...', '................KSSK..', '................KSSK..', '................KCCK..', '...............KCCK...', '...............KCCK...', '..............KCCK....', '..............KCCK....', '.............KCCK.....', '.............KCCK.....', '..............CCK.....'];
+    var ARM_B = ['...................KK.', '..................KSSK', '..................KSSK', '.................KCCK.', '................KCCK..', '...............KCCK...', '..............KCCK....', '.............KCCK.....', '..............CCK.....'];
+    var PAPER = ['........KKKKKK........', '........KWWWWK........', '.......SKWkkWKS.......', '........KWWWWK........', '........KWkkWK........'];
+    var SWEAT = ['..................D...', '.................DDD..', '.................DDD..', '..................D...'];
+    var CAT = ['..K..........K..', '.KOK........KOK.', '.KPOK......KOPK.', '.KPPOKKKKKKOPPK.', '.KOOOOooOOOOOOK.', 'KOOOoOOOOoOOOOOK', 'KOOOOOOOOOOOOOOK', 'KOOWEOOOOOOWEOOK', 'KOOEEOOOOOOEEOOK', 'KOBOOOWWWWOOOBOK', 'KOOOOWWPPWWOOOOK', '.KOOOWKWWKWOOOK.', '..KOOOOOOOOOOK..', '.KWWKOOOOOOKWWK.', '.KWWKKKKKKKKWWK.'];
+    var CAT_BLINK = ['...OO......OO...', '...KK......KK...'];
+
+    // 同一列連續同色的格子合成一個 rect，減少節點數
+    function rects(rows, pal, ox, oy) {
+      var s = '';
+      rows.forEach(function (r, y) {
+        var x = 0;
+        while (x < r.length) {
+          var c = r.charAt(x);
+          if (c === '.') { x++; continue; }
+          var e = x;
+          while (e < r.length && r.charAt(e) === c) e++;
+          s += '<rect x="' + (x + ox) + '" y="' + (y + oy) + '" width="' + (e - x) + '" height="1" fill="' + pal[c] + '"/>';
+          x = e;
+        }
+      });
+      return s;
+    }
+    function svg(w, h, body, cls) {
+      return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' width="' + w * 3 + '" height="' + h * 3 +
+        '" viewBox="0 0 ' + w + ' ' + h + '" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' + body + '</svg>';
+    }
+    function hash(s) {
+      var h = 7;
+      for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      return h;
+    }
+    // 同一戶每次點都是同一個人（髮色、衣服、蝴蝶結固定）
+    function person(id, state) {
+      var h = hash(id);
+      var pal = {};
+      for (var k in PERSON_PAL) pal[k] = PERSON_PAL[k];
+      pal.H = HAIR[h % HAIR.length];
+      pal.C = SHIRT[(h >> 2) % SHIRT.length];
+      var g = rects(PERSON, pal, 2, 0);
+      if ((h >> 5) % 3 === 0) g += rects(BOW, pal, 2, 0);
+      if (state === 'done') {
+        g += '<g class="px-a">' + rects(ARM_A, pal, 0, 3) + '</g><g class="px-b">' + rects(ARM_B, pal, 0, 5) + '</g>';
+      } else {
+        g += rects(PAPER, pal, 0, 11);
+        if (state === 'overdue') g += rects(SWEAT, pal, 0, 2);
+      }
+      g += '<g class="px-blink">' + rects(BLINK, pal, 2, 7) + '</g>';
+      return svg(22, 16, g);
+    }
+    function cat() {
+      return svg(16, 15, rects(CAT, CAT_PAL, 0, 0) + '<g class="px-blink">' + rects(CAT_BLINK, CAT_PAL, 0, 7) + '</g>', 'px-bob');
+    }
+    var TAIL = '<svg class="pop-tail" width="15" height="9" viewBox="0 0 5 3" shape-rendering="crispEdges" aria-hidden="true" focusable="false">' +
+      '<rect x="0" y="0" width="1" height="1" fill="' + INK + '"/><rect x="1" y="0" width="3" height="1" fill="#fff"/><rect x="4" y="0" width="1" height="1" fill="' + INK + '"/>' +
+      '<rect x="1" y="1" width="1" height="1" fill="' + INK + '"/><rect x="2" y="1" width="1" height="1" fill="#fff"/><rect x="3" y="1" width="1" height="1" fill="' + INK + '"/>' +
+      '<rect x="2" y="2" width="1" height="1" fill="' + INK + '"/></svg>';
+    return { person: person, cat: cat, tail: TAIL };
+  })();
+
+  var SAY = {
+    done: ['嗨！', '哈囉鄰居～', '{f} 樓 {u} 戶報到', '有空來坐坐'],
+    pending: ['資料補件中', '等我一下下'],
+    overdue: ['文件還在路上～'],
+    none: ['喵～還沒啦', '主人還沒來喔', '這戶空空的～']
+  };
+  var popEl = null, popTimer = null, popWidth = window.innerWidth;
+
+  function hidePop(now) {
+    clearTimeout(popTimer);
+    var pop = popEl;
+    if (!pop) return;
+    popEl = null;
+    if (now || reduceMotion) { pop.remove(); return; }
+    var rise = pop.querySelector('.pop-rise');
+    if (rise) rise.className = 'pop-sink';
+    pop.querySelector('.pop-bub').classList.add('out');
+    setTimeout(function () { pop.remove(); }, 320);
+  }
+
+  function showPop(win) {
+    hidePop(true);
+    var f = win.dataset.floor, u = win.dataset.unit, st = win.dataset.state;
+    var isCat = !(st === 'done' || st === 'pending' || st === 'overdue');
+    var list = SAY[isCat ? 'none' : st];
+    var msg = list[Math.floor(Math.random() * list.length)].replace('{f}', f).replace('{u}', u);
+
+    var pop = el('div', 'pop');
+    pop.setAttribute('aria-hidden', 'true');
+    var bub = el('div', 'pop-bub');
+    bub.appendChild(el('div', 'pop-say', msg));
+    bub.insertAdjacentHTML('beforeend', PX.tail);
+    var clip = el('div', 'pop-clip');
+    var rise = el('div', 'pop-rise');
+    rise.innerHTML = isCat ? PX.cat() : PX.person(f + u, st); // 只有固定的像素圖，沒有外部資料
+    clip.appendChild(rise);
+    var sill = el('div', 'pop-sill');
+    // 窗台跟身體同寬；人物的身體比整張圖的中心偏左 3px
+    if (!isCat) sill.style.transform = 'translateX(-3px)';
+    pop.appendChild(bub);
+    pop.appendChild(clip);
+    pop.appendChild(sill);
+
+    var wrap = document.querySelector('.wrap');
+    wrap.appendChild(pop);
+    var wr = wrap.getBoundingClientRect(), r = win.getBoundingClientRect();
+    var half = pop.offsetWidth / 2;
+    var x = r.left - wr.left + r.width / 2;
+    x = Math.max(half + 4, Math.min(wr.width - half - 4, x));
+    pop.style.left = x + 'px';
+    pop.style.top = (r.top - wr.top + 3) + 'px';
+    popEl = pop;
+    popTimer = setTimeout(function () { hidePop(false); }, 2800);
+  }
+
+  // 只在寬度真的改變時收起（手機捲動時網址列伸縮也會觸發 resize）
+  window.addEventListener('resize', function () {
+    if (window.innerWidth !== popWidth) { popWidth = window.innerWidth; hidePop(true); }
+  });
 
   function countUp(node, to) {
     if (reduceMotion || to <= 0) { node.textContent = to; return; }
