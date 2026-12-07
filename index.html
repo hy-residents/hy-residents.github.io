@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#f4f1eb">
 <title>宏燁文旅｜已購戶入群進度</title>
 <meta property="og:title" content="宏燁文旅｜已購戶入群進度">
@@ -71,6 +71,23 @@
     box-shadow: 0 1px 2px rgba(20,30,50,.07);
   }
   .notice[hidden] { display: none; }
+
+  /* 住戶記事本入口（跟白色小卡同風格，圖示就是主畫面圖示） */
+  .notes-link {
+    margin-top: 18px; display: flex; align-items: center; gap: 12px;
+    background: #fff; border-radius: 14px; padding: 12px 14px 12px 12px;
+    color: var(--ink); text-decoration: none;
+    box-shadow: 0 1px 2px rgba(20,30,50,.07);
+    transition: transform .12s ease, box-shadow .2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .notes-link:active { transform: scale(.985); }
+  .notes-link:focus-visible { outline: 2px solid #9cc2ff; outline-offset: 2px; }
+  .notes-link img { width: 44px; height: 44px; border-radius: 11px; flex: none; image-rendering: pixelated; }
+  .notes-link .nl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+  .notes-link .nl-title { font-size: 16px; font-weight: 700; }
+  .notes-link .nl-sub { font-size: 13px; color: var(--ink-2); }
+  .notes-link .nl-go { flex: none; width: 18px; height: 18px; color: var(--ink-3); }
   .notice p { margin: 0; flex: 1; }
   .notice button {
     border: 0; background: var(--night-1); color: #fff; border-radius: 10px; padding: 8px 14px; font-weight: 600;
@@ -239,6 +256,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .win, .loading .win, .win.light-up { animation: none; transition: none; }
+    .notes-link { transition: none; }
     .pop-bub, .pop-rise, .pop-sink, .px-a, .px-b, .px-blink, .px-bob { animation: none; }
   }
 </style>
@@ -257,6 +275,14 @@
       <li class="pill"><span class="swatch pending"></span>待補件 <b id="n-pending">-</b></li>
       <li class="pill"><span class="swatch overdue"></span>已逾期 <b id="n-overdue">-</b></li>
     </ul>
+    <a class="notes-link" href="notes/">
+      <img src="notes/icon-180.png" alt="" width="44" height="44">
+      <span class="nl-text">
+        <span class="nl-title">住戶記事本</span>
+        <span class="nl-sub" id="notes-sub">LINE 記事本搬到這裡了・已購戶專屬</span>
+      </span>
+      <svg class="nl-go" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
     <div class="notice" id="notice" hidden>
       <p>暫時讀不到資料，請稍後再試。</p>
       <button type="button" id="retry">重試</button>
@@ -286,7 +312,6 @@
   <footer>
     <div id="updated">讀取中…</div>
     <div>資料由管理員維護，約每分鐘同步一次・<button type="button" id="reload">重新整理</button></div>
-    <div><a href="notes/">住戶記事本（已購戶專屬）</a></div>
   </footer>
 </main>
 
@@ -570,6 +595,11 @@
   });
   $('retry').addEventListener('click', function () { load(false); });
   $('reload').addEventListener('click', function () { load(false); });
+
+  // 開過專屬連結的裝置（記事本頁把鑰匙存在同一個網站）：提示點了就能直接看
+  try {
+    if (/^[0-9a-f]{64}$/.test(localStorage.getItem('hyNotesKey') || '')) $('notes-sub').textContent = '已記住你的專屬連結，點一下直接看';
+  } catch (e) { /* 被擋就維持預設文字 */ }
 
   load(true);
 </script>
