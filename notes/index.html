@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>宏燁文旅｜住戶記事本</title>
 <meta property="og:title" content="宏燁文旅｜住戶記事本">
-<meta property="og:description" content="已購戶專屬記事本，請用自己的專屬連結開啟">
+<meta property="og:description" content="已購戶專屬記事本，第一次打開請申請開通">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <style>
   :root {
@@ -203,6 +203,44 @@
   @keyframes pxBlink { 0%, 88% { opacity: 0; } 90%, 94% { opacity: 1; } 96% { opacity: 0; } }
   @keyframes pxBob { 0% { transform: none; } 50% { transform: translateY(3px); } }
 
+  /* 申請開通 */
+  .apply-warn {
+    margin: 14px auto 0; max-width: 360px; padding: 10px 12px; border-radius: 12px; text-align: left;
+    background: #fff8e6; border: 1px solid #f3dca6; color: #5d4a1d; font-size: 14px;
+  }
+  .apply-form { display: grid; gap: 8px; max-width: 300px; margin: 18px auto 0; text-align: left; }
+  .apply-form label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .apply-select {
+    width: 100%; height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); font: inherit; font-size: 16px;
+  }
+  .apply-select:focus { outline: 2px solid #9cb8f0; outline-offset: 0; border-color: transparent; }
+  .gate .btn-main { width: 100%; margin-top: 6px; padding: 12px 16px; font-size: 16px; }
+  .gate .btn-main:disabled, .gate .btn.light:disabled { opacity: .5; cursor: default; }
+  .gate p.apply-msg { margin-top: 12px; color: var(--red); font-size: 14px; font-weight: 600; }
+  .gate p.apply-note { margin-top: 16px; font-size: 13px; color: var(--ink-3); }
+  .apply-code {
+    display: inline-flex; align-items: baseline; gap: 12px; margin: 12px auto 2px; padding: 10px 22px;
+    border-radius: 16px; background: #f7f5f0; border: 1px dashed #cfc7b6;
+  }
+  .apply-code .u { font-size: 22px; font-weight: 800; }
+  .apply-code b { font-size: 40px; line-height: 1.2; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+  .apply-steps { max-width: 340px; margin: 12px auto 0; padding-left: 1.5em; text-align: left; color: var(--ink-2); font-size: 15px; }
+  .apply-steps li + li { margin-top: 4px; }
+  .apply-steps b { color: var(--ink); }
+  .apply-wait {
+    display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px auto 0; max-width: 340px;
+    font-size: 14px; color: var(--ink-2);
+  }
+  .apply-wait .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .gate .btn.light { background: #edf0f6; color: var(--ink); }
+  .gate .link-btn {
+    display: block; margin: 14px auto 0; border: 0; background: none; color: var(--ink-3);
+    text-decoration: underline; font-size: 14px; font-weight: 400; padding: 6px 10px; border-radius: 8px;
+  }
+  .gate .link-btn.armed { color: #fff; background: var(--red); text-decoration: none; font-weight: 700; }
+
   footer { margin-top: 28px; font-size: 12px; color: var(--ink-3); text-align: center; line-height: 1.9; }
   footer button { border: 0; background: none; color: var(--ink-2); text-decoration: underline; padding: 0 2px; font-size: 12px; }
   footer a { color: var(--ink-2); }
@@ -223,7 +261,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .skel, .px-blink, .px-bob { animation: none; }
+    .skel, .px-blink, .px-bob, .apply-wait .dot { animation: none; }
     .post, .toast, .bar i { transition: none; }
   }
 </style>
@@ -247,8 +285,10 @@
     <div id="gate-art"></div>
     <h2 id="gate-title"></h2>
     <p id="gate-text"></p>
-    <button type="button" id="gate-retry" hidden>重試</button>
+    <button type="button" id="gate-retry">重試</button>
   </section>
+
+  <section id="apply" class="gate" hidden aria-live="polite"></section>
 
   <section id="loading" hidden aria-label="讀取中">
     <div class="posts">
@@ -336,8 +376,10 @@
   }
 
   // ───── 跟 Apps Script 溝通：text/plain 的 POST，不帶 cookie ─────
+  // 錯誤碼：auth／slow／gone／nounit／full／busy 照原樣，其餘都算 fail，連不上是 net
+  var API_ERRORS = ['auth', 'slow', 'gone', 'nounit', 'full', 'busy'];
   function api(body) {
-    body.k = S.key;
+    if (body.k === undefined) body.k = S.key; // 申請流程帶自己產生的鑰匙
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, body.op === 'file' ? 90000 : 30000) : null;
     return fetch(API_URL, {
@@ -349,7 +391,7 @@
     }).then(function (j) {
       if (j && j.ok) return j.data;
       var code = j && j.error;
-      throw err(code === 'auth' || code === 'slow' || code === 'gone' ? code : 'fail');
+      throw err(API_ERRORS.indexOf(code) >= 0 ? code : 'fail');
     }, function (e) {
       if (e && e.code) throw e;
       throw err('net');
@@ -358,7 +400,7 @@
 
   // ───── 畫面切換 ─────
   function show(which) {
-    ['gate', 'loading', 'list-view', 'detail-view'].forEach(function (id) { $(id).hidden = id !== which; });
+    ['gate', 'apply', 'loading', 'list-view', 'detail-view'].forEach(function (id) { $(id).hidden = id !== which; });
   }
 
   // 像素橘貓（跟入群進度頁同一隻）
@@ -385,26 +427,13 @@
       rects(CAT, 0) + '<g class="px-blink">' + rects(BLINK, 7) + '</g></svg>';
   }
 
-  function showGate(kind, pid) {
-    S.dead = kind !== 'fail';
+  // 讀不到資料（網路）的畫面；沒鑰匙、鑰匙失效改走下面的申請畫面
+  function showGate() {
+    S.dead = false;
     $('gate-art').innerHTML = catSvg(); // 固定的像素圖，沒有外部資料
-    var title, text;
-    if (kind === 'nokey') {
-      title = '這裡要鑰匙才能進來喔';
-      text = pid
-        ? '這是住戶分享的記事。請先用管理員私訊給你的「專屬連結」打開一次，之後再點分享連結就能直接看。'
-        : '住戶記事本只給宏燁文旅已購戶看。請用管理員私訊給你的「專屬連結」開啟。';
-    } else if (kind === 'revoked') {
-      title = '這個連結已經失效了';
-      text = '可能是管理員重新發了新的連結。請向管理員索取新的專屬連結。';
-    } else {
-      title = '暫時讀不到資料';
-      text = '可能是網路不穩，請稍後再試一次。';
-    }
-    $('gate-title').textContent = title;
-    $('gate-text').textContent = text;
-    $('gate-retry').hidden = kind !== 'fail';
-    $('who').hidden = kind !== 'fail' || !S.unit;
+    $('gate-title').textContent = '暫時讀不到資料';
+    $('gate-text').textContent = '可能是網路不穩，請稍後再試一次。';
+    $('who').hidden = !S.unit;
     show('gate');
   }
 
@@ -415,7 +444,329 @@
     S.key = null; S.booted = false; S.posts = []; S.byId = {};
     queue.length = 0;
     setHash(pid, false);
-    showGate('revoked');
+    applyEntry('revoked', pid);
+  }
+
+  // ───── 自助申請：這支手機自己產生鑰匙，管理員在後台核准後才能用 ─────
+  // 申請中的鑰匙先放 hyNotesApply，核准後才搬到 hyNotesKey。
+  // 伺服器只存鑰匙的雜湊；LINE 上只會出現「戶別＋4 位數驗證碼」，別人看到也沒用。
+  var STORE_APPLY = 'hyNotesApply';
+  var POLL_EVERY = 15000;
+  var POLL_FOR = 20 * 60 * 1000;
+  var UNIT_RE = /^\d{1,2}[A-Z]$/;
+  var A = { kind: '', pid: null, req: null, units: null, sending: false, checking: false, timer: null, until: 0 };
+  var APPLY_ERRORS = {
+    nounit: '這個戶別不在入群名單裡。請確認有沒有選錯，或先完成入群登記。',
+    full: '這戶已經有 2 支手機開通了。要換手機，請在群組找管理員。',
+    busy: '這戶已經有一筆申請在等核准。如果不是你送的，請在群組告訴管理員。',
+    slow: '今天申請太多次了，請明天再試，或在群組找管理員。',
+    net: '送不出去，可能是網路不穩，請再按一次。',
+    fail: '申請沒有送出，請再按一次。一直不行的話，請在群組找管理員。'
+  };
+  var APPLY_ENDED = {
+    rejected: ['這次申請沒有通過', '管理員沒有核准，可能是驗證碼對不上或戶別不對。可以重新申請，有問題請在群組問管理員。'],
+    expired: ['申請已經過期', '超過 7 天沒有核准，這次的申請已經失效，請重新申請。'],
+    cancelled: ['申請已經取消', '這次的申請已經取消了，需要的話可以重新申請。'],
+    gone: ['找不到這次的申請', '可能已經被處理掉了。請重新申請，有問題請在群組問管理員。']
+  };
+
+  function readApply() {
+    var o = null;
+    try { o = JSON.parse(store(STORE_APPLY) || 'null'); } catch (e) { o = null; }
+    if (o && KEY_RE.test(o.k || '') && UNIT_RE.test(o.unit || '') && /^\d{4}$/.test(o.code || '')) return o;
+    return A.req; // 無痕模式存不進去時，至少這次開著的頁面還記得
+  }
+  function saveApply(o) {
+    A.req = o;
+    store(STORE_APPLY, o ? JSON.stringify(o) : null);
+  }
+  function newKey() {
+    var b = new Uint8Array(32), s = '';
+    crypto.getRandomValues(b);
+    for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+    return s;
+  }
+  function inLineApp() { return / Line\//i.test(navigator.userAgent); }
+
+  // 戶別清單＝入群名單裡的戶（公開統計 API，不含 LINE 名稱）。讀不到就列出全部，送出時伺服器還會再檢查
+  function loadUnits() {
+    if (A.units) return Promise.resolve(A.units);
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
+    var byFloor = function (a, b) { return parseInt(a, 10) - parseInt(b, 10) || (a < b ? -1 : a > b ? 1 : 0); };
+    return fetch(API_URL + '?api=stats', {
+      cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (!r.ok) throw err('net');
+      return r.json();
+    }).then(function (d) {
+      var list = Object.keys((d && d.matrix) || {}).filter(function (u) { return UNIT_RE.test(u); });
+      if (!list.length) throw err('fail');
+      A.units = list.sort(byFloor);
+      return A.units;
+    }).catch(function () {
+      var list = [];
+      for (var f = 2; f <= 12; f++) 'DEFGHIJK'.split('').forEach(function (c) { list.push(f + c); });
+      return list;
+    }).finally(function () { if (timer) clearTimeout(timer); });
+  }
+
+  function applyEntry(kind, pid) {
+    S.dead = true;
+    A.kind = kind;
+    A.pid = pid || null;
+    $('who').hidden = true;
+    if (readApply()) { showPending(); startPolling(true); return; }
+    showApplyForm();
+  }
+
+  function applyShell(title, text) {
+    var box = $('apply');
+    box.textContent = '';
+    var art = el('div');
+    art.innerHTML = catSvg(); // 固定的像素圖
+    box.appendChild(art);
+    box.appendChild(el('h2', null, title));
+    if (text) box.appendChild(el('p', null, text));
+    show('apply');
+    return box;
+  }
+
+  function showApplyForm() {
+    stopPolling();
+    var title = '申請開通住戶記事本';
+    var text = '只給宏燁文旅已購戶看。選好戶別按「申請開通」，會拿到一組 4 位數驗證碼。';
+    if (A.kind === 'revoked') {
+      title = '這支手機的鑰匙已經失效';
+      text = '可能是管理員作廢或重發了。可以在這裡重新申請開通。';
+    } else if (A.pid) {
+      text = '這是住戶分享的記事，開通後就能看。選好戶別按「申請開通」，會拿到一組 4 位數驗證碼。';
+    }
+    var box = applyShell(title, text);
+    if (inLineApp()) {
+      box.appendChild(el('div', 'apply-warn', '你現在是在 LINE 裡面打開的，關掉後可能就找不到申請了。建議先點右上角選單，改用 Safari 或 Chrome 開啟再申請。'));
+    }
+    var form = el('div', 'apply-form');
+    var label = el('label', null, '我的戶別');
+    label.htmlFor = 'apply-unit';
+    var sel = el('select', 'apply-select');
+    sel.id = 'apply-unit';
+    sel.disabled = true;
+    sel.appendChild(new Option('讀取戶別中…', ''));
+    var btn = el('button', 'btn btn-main', '申請開通');
+    btn.type = 'button';
+    btn.id = 'apply-go';
+    btn.disabled = true;
+    form.appendChild(label);
+    form.appendChild(sel);
+    form.appendChild(btn);
+    box.appendChild(form);
+    var msg = el('p', 'apply-msg');
+    msg.id = 'apply-msg';
+    msg.hidden = true;
+    box.appendChild(msg);
+    box.appendChild(el('p', 'apply-note', '已經有管理員私訊的專屬連結？直接點那個連結就好，不用申請。'));
+
+    loadUnits().then(function (list) {
+      if (!sel.isConnected) return;
+      sel.textContent = '';
+      sel.appendChild(new Option('請選擇戶別', ''));
+      var group = null, floor = null;
+      list.forEach(function (u) {
+        var f = parseInt(u, 10);
+        if (f !== floor) {
+          floor = f;
+          group = document.createElement('optgroup');
+          group.label = f + ' 樓';
+          sel.appendChild(group);
+        }
+        group.appendChild(new Option(u, u));
+      });
+      sel.disabled = false;
+    });
+    sel.addEventListener('change', function () { btn.disabled = !sel.value || A.sending; msg.hidden = true; });
+    btn.addEventListener('click', function () { sendApply(sel.value); });
+  }
+
+  function setApplyBusy(on) {
+    var btn = $('apply-go'), sel = $('apply-unit');
+    if (btn) { btn.disabled = on || !(sel && sel.value); btn.textContent = on ? '送出中…' : '申請開通'; }
+    if (sel) sel.disabled = on;
+  }
+  function applyMsg(text) {
+    var m = $('apply-msg');
+    if (!m) return;
+    m.textContent = text;
+    m.hidden = !text;
+  }
+
+  function sendApply(unit) {
+    if (A.sending || !UNIT_RE.test(unit || '')) return;
+    var k;
+    try { k = newKey(); } catch (e) { applyMsg('這個瀏覽器太舊，沒辦法申請。請改用手機內建的瀏覽器。'); return; }
+    A.sending = true;
+    applyMsg('');
+    setApplyBusy(true);
+    api({ op: 'apply', unit: unit, k: k }).catch(function (e) {
+      // 網路斷在半路時，伺服器可能其實收到了：用同一把鑰匙再問一次
+      if (e.code !== 'net' && e.code !== 'fail') throw e;
+      return api({ op: 'status', k: k }).then(function (d) {
+        if (d && d.state === 'pending') return d;
+        throw e;
+      }, function () { throw e; });
+    }).then(function (d) {
+      var code = String((d && d.code) || '');
+      if (!d || d.state !== 'pending' || !UNIT_RE.test(d.unit || '') || !/^\d{4}$/.test(code)) throw err('fail');
+      A.sending = false;
+      saveApply({ k: k, unit: d.unit, code: code, at: Date.now() });
+      showPending();
+      startPolling(false);
+    }).catch(function (e) {
+      A.sending = false;
+      setApplyBusy(false);
+      applyMsg(APPLY_ERRORS[e && e.code] || APPLY_ERRORS.fail);
+    });
+  }
+
+  function showPending() {
+    var r = readApply();
+    if (!r) { showApplyForm(); return; }
+    var box = applyShell('還差一步：到 LINE 留言', '');
+    var code = el('div', 'apply-code');
+    code.appendChild(el('span', 'u', r.unit));
+    code.appendChild(el('b', null, r.code));
+    box.appendChild(code);
+    var ol = el('ol', 'apply-steps');
+    var li1 = el('li', null, '打開 LINE 群組的「記事本」，找「鑰匙申請」那篇。');
+    var li2 = el('li', null, '在那篇底下留言：');
+    li2.appendChild(el('b', null, r.unit + ' ' + r.code));
+    var li3 = el('li', null, '管理員核准後，這個頁面會自動打開記事本。');
+    ol.appendChild(li1); ol.appendChild(li2); ol.appendChild(li3);
+    box.appendChild(ol);
+    var copy = el('button', 'btn', '複製留言內容');
+    copy.type = 'button';
+    copy.addEventListener('click', function () {
+      var t = r.unit + ' ' + r.code;
+      copyText(t).then(function (ok) { toast(ok ? '已複製「' + t + '」，到記事本那篇貼上' : '請手動輸入：' + t); });
+    });
+    box.appendChild(copy);
+    var wait = el('div', 'apply-wait');
+    wait.id = 'apply-wait';
+    box.appendChild(wait);
+    var again = el('button', 'btn light', '再檢查一次');
+    again.type = 'button';
+    again.id = 'apply-check';
+    again.addEventListener('click', function () { startPolling(true, true); });
+    box.appendChild(again);
+    box.appendChild(el('p', 'apply-note', '可以先離開。之後用這支手機、同一個瀏覽器再打開記事本，就會接著等。'));
+    var cancel = el('button', 'link-btn', '選錯戶別？取消申請');
+    cancel.type = 'button';
+    cancel.addEventListener('click', function () { cancelApply(cancel); });
+    box.appendChild(cancel);
+    setWait();
+  }
+
+  function setWait(text) {
+    var w = $('apply-wait');
+    if (!w) return;
+    w.textContent = '';
+    if (!text && A.until > Date.now()) {
+      w.appendChild(el('i', 'dot'));
+      text = '等管理員核准中，每 15 秒會自動檢查';
+    }
+    w.appendChild(el('span', null, text || '已暫停自動檢查。管理員核准後，按「再檢查一次」。'));
+    var b = $('apply-check');
+    if (b) b.disabled = A.checking;
+  }
+
+  // 自動檢查 20 分鐘；回到這頁或按「再檢查一次」會重新開始
+  function startPolling(now, manual) {
+    A.until = Date.now() + POLL_FOR;
+    if (now) checkApply(manual); else nextPoll();
+  }
+  function nextPoll() {
+    clearTimeout(A.timer);
+    A.timer = null;
+    if (A.until > Date.now()) A.timer = setTimeout(function () { A.timer = null; checkApply(false); }, POLL_EVERY);
+    setWait();
+  }
+  function stopPolling() {
+    clearTimeout(A.timer);
+    A.timer = null;
+    A.until = 0;
+  }
+
+  function checkApply(manual) {
+    var r = readApply();
+    if (!r || A.checking) return;
+    A.checking = true;
+    if (manual) setWait('檢查中…');
+    api({ op: 'status', k: r.k }).then(function (d) {
+      A.checking = false;
+      var st = d && d.state;
+      if (st === 'ok') { applyApproved(r); return; }
+      if (st === 'pending') {
+        if (manual) toast('還在等管理員核准');
+        nextPoll();
+        return;
+      }
+      applyEnded(APPLY_ENDED[st] ? st : 'gone');
+    }, function (e) {
+      A.checking = false;
+      if (e && e.code === 'auth') { applyEnded('gone'); return; }
+      if (manual) toast('網路不穩，請稍後再試');
+      nextPoll();
+    });
+  }
+
+  function applyApproved(r) {
+    stopPolling();
+    saveApply(null);
+    S.key = r.k;
+    S.dead = false;
+    store(STORE_KEY, r.k);
+    setHash(readHash().p || A.pid, false);
+    boot(false);
+    toast('開通了！' + r.unit + ' 歡迎使用記事本');
+  }
+
+  function applyEnded(state) {
+    stopPolling();
+    saveApply(null);
+    var t = APPLY_ENDED[state];
+    var box = applyShell(t[0], t[1]);
+    var b = el('button', 'btn', '重新申請');
+    b.type = 'button';
+    b.addEventListener('click', function () { A.kind = 'nokey'; showApplyForm(); });
+    box.appendChild(b);
+  }
+
+  function cancelApply(btn) {
+    if (btn.disabled) return;
+    if (!btn.classList.contains('armed')) {
+      btn.classList.add('armed');
+      btn.textContent = '確定要取消？再按一次';
+      clearTimeout(btn._t);
+      btn._t = setTimeout(function () { btn.classList.remove('armed'); btn.textContent = '選錯戶別？取消申請'; }, 3500);
+      return;
+    }
+    clearTimeout(btn._t);
+    var r = readApply();
+    if (!r) { showApplyForm(); return; }
+    btn.disabled = true;
+    btn.textContent = '取消中…';
+    api({ op: 'cancel', k: r.k }).then(function () {
+      saveApply(null);
+      A.kind = 'nokey';
+      showApplyForm();
+      toast('已取消申請，可以重新選戶別');
+    }, function (e) {
+      if (e && e.code === 'gone') { checkApply(true); return; } // 可能剛好被核准或拒絕了
+      btn.disabled = false;
+      btn.classList.remove('armed');
+      btn.textContent = '選錯戶別？取消申請';
+      toast('取消失敗，請再試一次');
+    });
   }
 
   // ───── 開機 ─────
@@ -423,7 +774,7 @@
     var h = readHash();
     var saved = store(STORE_KEY);
     var k = h.k || (KEY_RE.test(saved || '') ? saved : null);
-    if (!k) { showGate('nokey', h.p); return; }
+    if (!k) { applyEntry('nokey', h.p); return; }
     S.key = k;
     S.dead = false;
     if (!h.k || location.search) setHash(h.p, false); // 從儲存補回網址，並拿掉查詢字串
@@ -476,7 +827,7 @@
         return;
       }
       if (silent) return;
-      showGate('fail');
+      showGate();
     });
   }
 
@@ -491,7 +842,10 @@
   }
 
   function route() {
-    if (!S.booted) return;
+    if (!S.booted) {
+      if (S.dead && readHash().k) start(); // 在申請畫面時點了管理員給的專屬連結
+      return;
+    }
     var h = readHash();
     if (h.k && h.k !== S.key) { start(); return; } // 換了一把新鑰匙
     if (!h.k) setHash(h.p, false);
@@ -1163,8 +1517,11 @@
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('viewer').hidden) closeViewer(); });
   window.addEventListener('popstate', function () { if (!$('viewer').hidden) closeViewer(); route(); });
   // 主畫面圖示隔天再打開時，頁面可能是從記憶體還原的：太久沒更新就在背景重抓
+  // 申請中：從 LINE 留言完切回來時，馬上檢查一次，並重新開始 20 分鐘的自動檢查
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && S.booted && Date.now() - S.bootAt > REFRESH_AFTER) boot(true);
+    if (document.visibilityState !== 'visible') return;
+    if (S.booted && Date.now() - S.bootAt > REFRESH_AFTER) boot(true);
+    else if (!$('apply').hidden && $('apply-wait') && readApply()) startPolling(true);
   });
 
   start();
