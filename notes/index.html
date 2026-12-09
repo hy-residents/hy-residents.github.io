@@ -223,6 +223,13 @@
   .poll-qty input:focus { outline: 2px solid #9cb8f0; outline-offset: 0; border-color: transparent; background: var(--card); }
   .poll-row { display: flex; justify-content: flex-end; margin-top: 12px; }
   .poll-note { margin: 12px 0 0; font-size: 12px; color: var(--ink-3); }
+  .poll-duty, .cmp-lock { margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; background: #fdf3e3; color: #7a4b0c; font-size: 13px; }
+  .poll-list { margin-top: 12px; padding: 12px; border-radius: 12px; background: #f7f5f0; font-size: 14px; }
+  .poll-list h3 { margin: 0 0 4px; font-size: 14px; }
+  .poll-list p { margin: 6px 0 0; overflow-wrap: anywhere; }
+  .poll-list p b { margin-right: 4px; }
+  .poll-list .btn { margin-top: 12px; }
+  .poll-list textarea { display: block; width: 100%; margin-top: 10px; padding: 8px; border-radius: 8px; border: 1px solid var(--line); font: inherit; font-size: 14px; }
 
   /* 住戶發文 */
   .tag.au { background: #e8eefc; color: #2a4a9a; font-variant-numeric: tabular-nums; }
@@ -269,6 +276,18 @@
     display: grid; place-items: center; align-content: center; gap: 2px; font-size: 14px; font-weight: 600;
   }
   .ph-add b { font-size: 28px; line-height: 1; font-weight: 400; }
+  .cmp-poll { padding-top: 14px; border-top: 1px solid var(--line); }
+  .cmp-switch, .cmp-check { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ink); }
+  .cmp-check { margin-top: 12px; font-size: 14px; }
+  .cmp-switch input, .cmp-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--night-1); }
+  .cmp-hint { margin: 6px 0 0; font-size: 13px; color: var(--ink-3); }
+  .cmp-poll-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; margin-top: 12px; }
+  .cmp-poll-grid label { display: block; font-size: 13px; color: var(--ink-2); }
+  .cmp-poll-grid .wide { grid-column: 1 / -1; }
+  .cmp-poll-grid .cmp-input { margin-top: 4px; }
+  .cmp-input:disabled { color: var(--ink-3); background: #f1efe9; }
+  .cmp-lock { margin: 12px 0 0; }
+  .cmp-duty { margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
   .cmp-err { margin: 14px 0 0; color: var(--red); font-size: 14px; font-weight: 600; }
   .cmp-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
   .cmp-row .btn { padding: 11px 20px; font-size: 15px; }
@@ -443,7 +462,7 @@
   var REFRESH_AFTER = 10 * 60 * 1000;
 
   // 管理員在後台「設定」可以改；boot 會帶最新的值，這裡只是還沒讀到之前的預設
-  var CFG_DEFAULT = { postsOn: true, commentsOn: true, cats: ['交屋', '裝潢', '生活', '其他'], titleMax: 60, bodyMax: 2000, photoMax: 10, commentMax: 500, reportMax: 200 };
+  var CFG_DEFAULT = { postsOn: true, commentsOn: true, pollsOn: false, cats: ['交屋', '裝潢', '生活', '其他'], titleMax: 60, bodyMax: 2000, photoMax: 10, commentMax: 500, reportMax: 200 };
   var STORE_DRAFT = 'hyNotesDraft';
   var PHOTO_SIDE = 1600;                 // 照片最長邊（重新畫一次，順便去掉 EXIF 和拍攝地點）
   var PHOTO_MAX_BYTES = 2 * 1048576;     // 伺服器收的上限
@@ -1484,7 +1503,7 @@
   }
 
   function pollCard(p) {
-    S.poll = { postId: p.id, meta: p.poll, data: null, error: '', choice: '', qty: 1, dirty: false, sending: false };
+    S.poll = { postId: p.id, author: p.author || '', meta: p.poll, data: null, error: '', choice: '', qty: 1, dirty: false, sending: false };
     var card = el('section', 'sheet poll');
     card.id = 'poll-card';
     card.setAttribute('aria-labelledby', 'poll-h');
@@ -1504,6 +1523,7 @@
     head.appendChild(h);
     head.appendChild(el('span', 'poll-due' + (open ? '' : ' ended'), open ? dueText(meta.deadline) + ' 截止' : '已截止'));
     card.appendChild(head);
+    if (P.author) card.appendChild(el('p', 'poll-duty', '這是 ' + P.author + ' 發起的團購，收款、分貨由 ' + P.author + ' 負責，管理員不經手。'));
 
     if (!d) {
       var st = el('div', 'cmt-state');
@@ -1532,6 +1552,7 @@
       tot.appendChild(box);
     });
     card.appendChild(tot);
+    if (Array.isArray(d.votes)) card.appendChild(pollList(d, label));
 
     var mine = el('p', 'poll-mine');
     mine.setAttribute('aria-live', 'polite');
@@ -1592,10 +1613,66 @@
       form.appendChild(row);
       card.appendChild(form);
     }
-    card.appendChild(el('p', 'poll-note', open
-      ? '一戶一票，家裡兩支手機以最後送出的為準。大家只看得到總數，管理員看得到各戶的回覆。'
-      : '已經截止，不能再改。大家只看得到總數，管理員看得到各戶的回覆。'));
+    var who = P.author ? '發起的 ' + P.author + ' 和管理員' : '管理員';
+    card.appendChild(el('p', 'poll-note', (open ? '一戶一票，家裡兩支手機以最後送出的為準。' : '已經截止，不能再改。') +
+      '大家只看得到總數，' + who + '看得到各戶的回覆。'));
     syncPoll();
+  }
+
+  // 發起人才有：各戶回覆（只有戶別，沒有 LINE 名稱）＋複製訂購名單
+  function pollList(d, label) {
+    var box = el('div', 'poll-list');
+    box.id = 'poll-list';
+    box.appendChild(el('h3', null, '各戶回覆（只有你和管理員看得到）'));
+    if (!d.votes.length) {
+      box.appendChild(el('p', null, '還沒有人回覆。'));
+      return box;
+    }
+    POLL_CHOICES.forEach(function (c) {
+      var vs = d.votes.filter(function (v) { return v.choice === c[0]; });
+      if (!vs.length) return;
+      var line = el('p');
+      line.appendChild(el('b', null, c[1] + (c[0] === 'yes' ? '（' + vs.length + ' 戶・共 ' + (d.totals.yesQty || 0) + ' ' + label + '）' : '（' + vs.length + ' 戶）')));
+      line.appendChild(document.createTextNode(vs.map(function (v) {
+        return c[0] === 'yes' ? v.unit + ' ' + v.qty + ' ' + label : v.unit;
+      }).join('、')));
+      box.appendChild(line);
+    });
+    if (d.votes.some(function (v) { return v.choice === 'yes'; })) {
+      var b = el('button', 'btn light', '複製訂購名單');
+      b.type = 'button';
+      b.id = 'poll-copy';
+      box.appendChild(b);
+    }
+    return box;
+  }
+
+  function orderText() {
+    var P = S.poll, d = P && P.data;
+    if (!d || !Array.isArray(d.votes)) return '';
+    var p = S.byId[P.postId];
+    var label = d.unitLabel || '份';
+    var yes = d.votes.filter(function (v) { return v.choice === 'yes'; });
+    return ['【' + (p ? p.title : '團購') + '】訂購名單（' + yes.length + ' 戶，共 ' + (d.totals.yesQty || 0) + ' ' + label + '）']
+      .concat(yes.map(function (v) { return v.unit + '　' + v.qty + ' ' + label; })).join('\n');
+  }
+
+  function copyOrder() {
+    var text = orderText();
+    if (!text) return;
+    copyText(text).then(function (ok) {
+      if (ok) { toast('已複製訂購名單'); return; }
+      var box = $('poll-list');
+      if (!box || box.querySelector('textarea')) return;
+      var ta = el('textarea');
+      ta.readOnly = true;
+      ta.rows = Math.min(text.split('\n').length + 1, 10);
+      ta.value = text;
+      box.appendChild(ta);
+      box.appendChild(el('p', 'share-note', '這台裝置不能自動複製，請長按上面的文字選取後複製。'));
+      ta.focus();
+      ta.select();
+    });
   }
 
   // 只更新按鈕和數量，不重畫（數量框打字時游標不會跑掉）
@@ -1891,7 +1968,9 @@
   }
 
   // ───── 住戶發文：先發後審，管理員事後可以隱藏 ─────
-  // C＝正在寫的那篇 { id（''＝新的）, rev, cat, title, body, photos, sending, dirty }
+  // C＝正在寫的那篇 { id（''＝新的）, rev, cat, title, body, photos, poll, pollOld, voted, sending, dirty }
+  // poll＝表單上的團購調查 { on, deadline, max（文字）, unitLabel, closed }；pollOld＝這篇原本的調查
+  // voted＝已經回覆的戶數（-1＝還在確認，先當作有人回覆）
   // 照片 { key, attId, name, size, thumb（縮圖網址）, at（傳好的時間）, st: wait|zip|up|ok|bad, msg, retry, file, blob, old（原本就有的附件） }
   var C = null;
   var phSeq = 0;
@@ -1917,9 +1996,24 @@
     route();
   }
 
+  var POLL_DAYS_MAX = 90;   // 截止日最晚幾天後（伺服器也會擋）
+  function addDaysText(n) {
+    var d = new Date();
+    d.setDate(d.getDate() + n);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function pollForm(poll) {
+    return poll
+      ? { on: true, deadline: poll.deadline, max: String(poll.max), unitLabel: poll.unitLabel || '份', closed: poll.closed === true }
+      : { on: false, deadline: addDaysText(7), max: '10', unitLabel: '份', closed: false };
+  }
+  function votedCount(d) { var t = d && d.totals; return t ? (t.yes || 0) + (t.maybe || 0) + (t.no || 0) : -1; }
+
   function composeFromPost(p) {
+    var known = S.poll && S.poll.postId === p.id && S.poll.data ? votedCount(S.poll.data) : -1;
     return {
       id: p.id, rev: p.rev, cat: p.category || '', title: p.title || '', body: p.body || '', sending: false, dirty: false,
+      poll: pollForm(p.poll), pollOld: p.poll || null, voted: p.poll ? known : 0, votedErr: false,
       photos: (p.attachments || []).filter(function (a) { return a.kind === 'image'; }).map(function (a) {
         return { key: ++phSeq, attId: a.attId, name: a.name, size: a.size, thumb: '', st: 'ok', old: a };
       })
@@ -1928,13 +2022,20 @@
 
   // 新發文的草稿存在這支手機：關掉頁面再回來還在；照片只留 5 小時內傳好的
   function composeFromDraft() {
-    var c = { id: '', rev: 0, cat: '', title: '', body: '', photos: [], sending: false, dirty: false, lost: 0 };
+    var c = { id: '', rev: 0, cat: '', title: '', body: '', photos: [], poll: pollForm(null), pollOld: null, voted: 0, sending: false, dirty: false, lost: 0 };
     var d = null;
     try { d = JSON.parse(store(STORE_DRAFT) || 'null'); } catch (e) { d = null; }
     if (!d || d.unit !== S.unit) return c;
     c.cat = typeof d.cat === 'string' ? d.cat : '';
     c.title = typeof d.title === 'string' ? d.title : '';
     c.body = typeof d.body === 'string' ? d.body : '';
+    var dp = d.poll;
+    if (dp && typeof dp === 'object') {
+      c.poll.on = dp.on === true;
+      if (typeof dp.deadline === 'string' && dp.deadline >= todayText()) c.poll.deadline = dp.deadline;   // 放太久的草稿：截止日回到 7 天後
+      if (typeof dp.max === 'string') c.poll.max = dp.max;
+      if (typeof dp.unitLabel === 'string') c.poll.unitLabel = dp.unitLabel;
+    }
     var now = Date.now();
     (Array.isArray(d.photos) ? d.photos : []).forEach(function (x) {
       if (!x || !/^a[0-9a-f]{12}$/.test(x.attId || '') || !(now - x.at < PHOTO_KEEP)) { c.lost++; return; }
@@ -1946,7 +2047,7 @@
     return c;
   }
 
-  function hasContent(c) { return !!(c && (c.title.trim() || c.body.trim() || c.photos.length)); }
+  function hasContent(c) { return !!(c && (c.title.trim() || c.body.trim() || c.photos.length || (c.poll && c.poll.on && !c.pollOld))); }
 
   function saveDraft(c) {
     if (!c || c.id || c !== C) return;
@@ -1955,8 +2056,9 @@
     var photos = c.photos.filter(function (ph) { return ph.st === 'ok' && ph.attId; }).map(function (ph) {
       return { attId: ph.attId, name: ph.name, size: ph.size, at: ph.at, thumb: String(ph.thumb || '').indexOf('data:') === 0 ? ph.thumb : '' };
     });
-    if (!c.title && !c.body && !c.cat && !photos.length) { store(STORE_DRAFT, null); return; }
-    store(STORE_DRAFT, JSON.stringify({ unit: S.unit, cat: c.cat, title: c.title, body: c.body, photos: photos }));
+    if (!c.title && !c.body && !c.cat && !photos.length && !c.poll.on) { store(STORE_DRAFT, null); return; }
+    var poll = { on: c.poll.on, deadline: c.poll.deadline, max: c.poll.max, unitLabel: c.poll.unitLabel };
+    store(STORE_DRAFT, JSON.stringify({ unit: S.unit, cat: c.cat, title: c.title, body: c.body, photos: photos, poll: poll }));
   }
   function saveDraftSoon() {
     var c = C;
@@ -1973,6 +2075,7 @@
       C.lost = 0;
     }
     if (!editId && C.cat && S.cfg.cats.indexOf(C.cat) < 0) C.cat = '';   // 管理員拿掉了這個分類
+    if (C.pollOld) loadComposeVotes(C);
     document.title = (editId ? '修改記事' : '發文') + '｜住戶記事本';
     renderCompose();
     show('compose-view');
@@ -2060,6 +2163,8 @@
       form.appendChild(f);
     }
 
+    if (pollAllowed(C)) form.appendChild(pollField());
+
     var msg = el('p', 'cmp-err');
     msg.id = 'cmp-err';
     msg.hidden = true;
@@ -2081,6 +2186,137 @@
     syncCompose();
   }
 
+  // ───── 發文附團購意願調查：發起的戶自己收款、分貨；有人回覆後單位和上限鎖住 ─────
+  // 管理員關掉「住戶可以發團購調查」時，新文章不能加；原本就有的照常能延後或截止
+  function pollAllowed(c) { return !!c.pollOld || S.cfg.pollsOn; }
+  function pollLocked(c) { return !!c.pollOld && c.voted !== 0; }
+
+  function pollField() {
+    var f = el('div', 'cmp-field cmp-poll');
+    f.id = 'cmp-poll';
+    var sw = el('label', 'cmp-switch');
+    var on = el('input');
+    on.type = 'checkbox';
+    on.id = 'cmp-poll-on';
+    sw.appendChild(on);
+    sw.appendChild(el('b', null, '加上團購意願調查'));
+    f.appendChild(sw);
+    f.appendChild(el('p', 'cmp-hint', '大家可以回覆「要幾份／考慮中／不要」，你看得到各戶的回覆，方便收錢、分貨。'));
+    var box = el('div');
+    box.id = 'cmp-poll-box';
+    var grid = el('div', 'cmp-poll-grid');
+    function field(text, input, wide) {
+      var l = el('label', wide ? 'wide' : null);
+      l.appendChild(document.createTextNode(text));
+      l.appendChild(input);
+      grid.appendChild(l);
+    }
+    var dl = el('input', 'cmp-input');
+    dl.type = 'date';
+    dl.id = 'cmp-poll-dl';
+    field('截止日期（當天 23:59 截止）', dl, true);
+    var mx = el('input', 'cmp-input');
+    mx.type = 'number';
+    mx.id = 'cmp-poll-max';
+    mx.inputMode = 'numeric';
+    mx.min = '1';
+    mx.max = '99';
+    field('每戶最多', mx);
+    var un = el('input', 'cmp-input');
+    un.type = 'text';
+    un.id = 'cmp-poll-unit';
+    un.maxLength = 4;
+    un.placeholder = '份';
+    un.autocomplete = 'off';
+    field('數量單位（份、箱…）', un);
+    box.appendChild(grid);
+    var ck = el('label', 'cmp-check');
+    ck.id = 'cmp-poll-close-row';
+    var cl = el('input');
+    cl.type = 'checkbox';
+    cl.id = 'cmp-poll-closed';
+    ck.appendChild(cl);
+    ck.appendChild(el('span', null, '現在就截止（截止後不能重新打開）'));
+    box.appendChild(ck);
+    var lock = el('p', 'cmp-lock');
+    lock.id = 'cmp-poll-lock';
+    box.appendChild(lock);
+    box.appendChild(el('p', 'cmp-duty', '收款、分貨由 ' + S.unit + ' 自己負責，管理員不經手。商品、價格、取貨方式請寫在內文。'));
+    f.appendChild(box);
+    return f;
+  }
+
+  // 只更新狀態，不重畫（打字時游標不會跑掉）
+  function syncPollField() {
+    if (!C || !$('cmp-poll')) return;
+    var P = C.poll, old = C.pollOld, locked = pollLocked(C), ended = !!(old && old.closed === true);
+    if (locked) {                                    // 有人回覆了：單位、上限回到原本的，也不能拿掉
+      P.on = true;
+      P.max = String(old.max);
+      P.unitLabel = old.unitLabel;
+    }
+    var on = $('cmp-poll-on');
+    on.checked = P.on;
+    on.disabled = C.sending || locked;
+    $('cmp-poll-box').hidden = !P.on;
+    var dl = $('cmp-poll-dl'), mx = $('cmp-poll-max'), un = $('cmp-poll-unit');
+    if (document.activeElement !== dl) dl.value = P.deadline;
+    if (document.activeElement !== mx) mx.value = P.max;
+    if (document.activeElement !== un) un.value = P.unitLabel;
+    var today = todayText();
+    dl.min = old && locked && old.deadline > today ? old.deadline : today;
+    dl.max = addDaysText(POLL_DAYS_MAX);
+    dl.disabled = C.sending || ended;
+    mx.disabled = un.disabled = C.sending || locked || ended;
+    $('cmp-poll-close-row').hidden = !old || ended;
+    var cl = $('cmp-poll-closed');
+    cl.checked = P.closed && !ended;
+    cl.disabled = C.sending;
+    var lock = $('cmp-poll-lock');
+    var text = ended ? '這個調查已經截止，不能重新打開。' + (C.voted === 0 ? '還沒有人回覆，可以拿掉調查。' : '')
+      : !locked ? ''
+      : C.voted > 0 ? '已經有 ' + C.voted + ' 戶回覆：單位和每戶上限不能改、不能拿掉調查，截止日只能延後。'
+      : C.votedErr ? '確認不了有沒有人回覆，單位和每戶上限先鎖住；截止日只能延後。'
+      : '正在確認有沒有人回覆…（確認前，單位和每戶上限先鎖住）';
+    lock.textContent = text;
+    lock.hidden = !text;
+  }
+
+  // 修改有調查的記事：在背景問伺服器現在有幾戶回覆
+  function loadComposeVotes(c) {
+    api({ op: 'poll', postId: c.id }).then(function (d) {
+      if (!d || !d.totals) throw err('fail');
+      c.voted = votedCount(d);
+      c.votedErr = false;
+    }).catch(function (e) {
+      if (e && e.code === 'auth') { revoked(); return; }
+      c.votedErr = true;
+    }).then(function () {
+      if (C === c && S.view === 'compose') syncPollField();
+    });
+  }
+
+  function pollProblem(c) {
+    if (!pollAllowed(c) || !c.poll.on) return '';
+    var P = c.poll, old = c.pollOld, today = todayText();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(P.deadline)) return '請填團購調查的截止日期。';
+    if (!old || P.deadline !== old.deadline) {
+      if (P.deadline < today) return '截止日期不能早於今天。';
+      if (P.deadline > addDaysText(POLL_DAYS_MAX)) return '截止日期最晚只能到 ' + dueText(addDaysText(POLL_DAYS_MAX)) + '。';
+      if (old && pollLocked(c) && P.deadline < old.deadline) return '已經有人回覆，截止日只能延後（原本 ' + dueText(old.deadline) + '）。';
+    }
+    var n = P.max.trim();
+    if (!/^\d{1,2}$/.test(n) || Number(n) < 1) return '「每戶最多」要填 1～99。';
+    if (P.unitLabel.trim().length > 4) return '數量單位最多 4 個字。';
+    return '';
+  }
+
+  function pollRequest(c) {
+    if (!pollAllowed(c) || !c.poll.on) return null;
+    var P = c.poll;
+    return { deadline: P.deadline, max: Number(P.max.trim()), unitLabel: P.unitLabel.trim() || '份', closed: !!c.pollOld && P.closed };
+  }
+
   function photosBusy(c) { return c.photos.some(function (ph) { return ph.st === 'wait' || ph.st === 'zip' || ph.st === 'up'; }); }
 
   function syncCompose() {
@@ -2094,6 +2330,7 @@
     send.disabled = C.sending || busy;
     send.textContent = C.sending ? '送出中…' : busy ? '照片上傳中…' : C.id ? '儲存修改' : '發布';
     $('cmp-drop').hidden = !C.id && !hasContent(C) && !C.cat;
+    syncPollField();
   }
 
   function cmpError(text) {
@@ -2321,7 +2558,7 @@
     if (c.photos.length > S.cfg.photoMax) return '每篇最多 ' + S.cfg.photoMax + ' 張照片，請移除幾張。';
     if (c.photos.some(function (ph) { return ph.st === 'bad'; })) return '有照片沒傳上去，請點照片重試，或按 ✕ 移除。';
     if (photosBusy(c)) return '照片還在上傳，請等一下。';
-    return '';
+    return pollProblem(c);
   }
 
   function sendCompose() {
@@ -2332,7 +2569,8 @@
     if (problem) return;
     c.sending = true;
     syncCompose();
-    var req = { op: 'savepost', title: c.title.trim(), category: c.cat, body: c.body, attachments: c.photos.map(function (ph) { return ph.attId; }) };
+    var req = { op: 'savepost', title: c.title.trim(), category: c.cat, body: c.body, attachments: c.photos.map(function (ph) { return ph.attId; }), poll: pollRequest(c) };
+    var newPoll = !!req.poll && !c.pollOld;
     if (c.id) { req.id = c.id; req.rev = c.rev; }
     api(req).then(function (d) {
       if (!d || !d.post || !PID_RE.test(d.post.id || '')) throw err('fail');
@@ -2355,8 +2593,12 @@
         off: '管理員暫停了發文' + (c.id ? '，請晚點再改。' : '，草稿先留在這支手機。'),
         slow: '今天發太多篇了，明天再試。',
         gone: '這篇已經被刪除或隱藏，不能再改了。',
-        net: '送不出去，可能是網路不穩，請再按一次。'
+        net: '送不出去，可能是網路不穩，請再按一次。',
+        full: '你同時進行中的團購調查已經到上限了，等之前的截止（或在那篇按「編輯」提前截止）後再發。',
+        closed: '剛剛有人回覆了：單位和每戶上限不能改、不能拿掉調查，截止日只能延後。已經幫你改回原本的，請確認後再送出。'
       }[code];
+      if (code === 'off' && newPoll) text = '管理員暫停了發文或團購調查。可以先取消勾選「加上團購意願調查」再發' + (c.id ? '。' : '；草稿先留在這支手機。');
+      if (code === 'closed' && c.pollOld) { c.voted = Math.max(c.voted, 1); loadComposeVotes(c); }
       if (code === 'stale') {
         text = c.id && c.photos.every(function (ph) { return ph.old; })
           ? '這篇剛在另一支手機改過。請返回，重新打開這篇再改。'
@@ -2626,6 +2868,7 @@
     if (ev.target.closest('#poll-minus')) { stepQty(-1); return; }
     if (ev.target.closest('#poll-plus')) { stepQty(1); return; }
     if (ev.target.closest('#poll-send')) { sendVote(); return; }
+    if (ev.target.closest('#poll-copy')) { copyOrder(); return; }
     if (ev.target.closest('#poll-retry') && S.poll) loadPoll(S.poll.postId, false);
   });
   // 團購數量框：打字時只記下來，離開框框時才把不合理的數字拉回範圍
@@ -2660,17 +2903,33 @@
   });
   $('compose-view').addEventListener('input', function (ev) {
     if (!C) return;
-    if (ev.target.id === 'cmp-title') C.title = ev.target.value;
-    else if (ev.target.id === 'cmp-body') C.body = ev.target.value;
+    var id = ev.target.id;
+    if (id === 'cmp-title') C.title = ev.target.value;
+    else if (id === 'cmp-body') C.body = ev.target.value;
+    else if (id === 'cmp-poll-dl') C.poll.deadline = ev.target.value;
+    else if (id === 'cmp-poll-max') C.poll.max = ev.target.value;
+    else if (id === 'cmp-poll-unit') C.poll.unitLabel = ev.target.value;
     else return;
     C.dirty = true;
     syncCompose();
     saveDraftSoon();
   });
   $('compose-view').addEventListener('change', function (ev) {
-    if (ev.target.id !== 'cmp-file') return;
-    addFiles(ev.target.files);
-    ev.target.value = '';   // 同一張再選一次也會觸發
+    var id = ev.target.id;
+    if (id === 'cmp-file') {
+      addFiles(ev.target.files);
+      ev.target.value = '';   // 同一張再選一次也會觸發
+      return;
+    }
+    if (!C) return;
+    // 勾選框、日期在有些手機只會觸發 change
+    if (id === 'cmp-poll-on') { C.poll.on = ev.target.checked; cmpError(''); }
+    else if (id === 'cmp-poll-closed') C.poll.closed = ev.target.checked;
+    else if (id === 'cmp-poll-dl') C.poll.deadline = ev.target.value;
+    else return;
+    C.dirty = true;
+    syncCompose();
+    saveDraftSoon();
   });
   $('compose-view').addEventListener('keydown', function (ev) {
     // 標題按 Enter 跳到內文，不要直接送出；內文 Ctrl／⌘＋Enter 送出
