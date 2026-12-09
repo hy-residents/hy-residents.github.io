@@ -177,7 +177,7 @@
   }
   .cmt.admin .cmt-who { background: var(--night-1); border-color: var(--night-1); color: #fff; }
   .cmt-at { font-variant-numeric: tabular-nums; }
-  .cmt-del { margin-left: auto; border: 0; background: none; color: var(--ink-3); font-size: 13px; padding: 4px 6px; border-radius: 6px; }
+  .cmt-del, .cmt-rep { margin-left: auto; border: 0; background: none; color: var(--ink-3); font-size: 13px; padding: 4px 6px; border-radius: 6px; }
   .cmt-del.armed { color: #fff; background: var(--red); font-weight: 700; }
   .cmt-body { margin-top: 4px; font-size: 15px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
   .cmt-body a { color: var(--link); }
@@ -223,6 +223,72 @@
   .poll-qty input:focus { outline: 2px solid #9cb8f0; outline-offset: 0; border-color: transparent; background: var(--card); }
   .poll-row { display: flex; justify-content: flex-end; margin-top: 12px; }
   .poll-note { margin: 12px 0 0; font-size: 12px; color: var(--ink-3); }
+
+  /* 住戶發文 */
+  .tag.au { background: #e8eefc; color: #2a4a9a; font-variant-numeric: tabular-nums; }
+  .fab {
+    position: fixed; right: max(16px, calc(50% - 284px)); bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 10;
+    border: 0; border-radius: 999px; padding: 13px 20px; background: var(--night-1); color: #fff;
+    font-size: 16px; font-weight: 700; box-shadow: 0 6px 18px rgba(16,24,48,.28);
+  }
+  .fab:active { transform: scale(.97); }
+  body.fab-on .wrap { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .own-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+  .btn.armed { background: var(--red); color: #fff; }
+  .rep-btn { border: 0; background: none; color: var(--ink-3); font-size: 13px; padding: 4px 0; text-decoration: underline; }
+  .compose h2 { margin: 0 0 4px; font-size: 20px; }
+  .cmp-note { margin: 0; font-size: 13px; color: var(--ink-3); }
+  .cmp-field { margin-top: 16px; }
+  .cmp-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 14px; color: var(--ink-2); }
+  .cmp-label span { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .cmp-label span.err { color: var(--red); font-weight: 700; }
+  .cmp-cats { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cmp-cats .chip { padding: 8px 16px; font-size: 15px; }
+  .cmp-input, .cmp-text {
+    display: block; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: #fbfaf7; color: var(--ink); font: inherit; font-size: 16px;
+  }
+  .cmp-input { height: 46px; }
+  .cmp-text { min-height: 180px; line-height: 1.7; resize: vertical; }
+  .cmp-input:focus, .cmp-text:focus { outline: 2px solid #9cb8f0; outline-offset: 0; border-color: transparent; background: var(--card); }
+  .ph-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ph { position: relative; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; background: #eeebe4; }
+  .ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .ph-ph { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; font-size: 12px; color: var(--ink-3); text-align: center; }
+  .ph-st {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 5px 4px; border: 0; font-size: 12px; font-weight: 600;
+    color: #fff; background: rgba(16,24,48,.74); text-align: center;
+  }
+  .ph-st.err { background: rgba(217,83,74,.94); }
+  .ph-x {
+    position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; border: 0; border-radius: 50%;
+    background: rgba(16,24,48,.72); color: #fff; font-size: 14px; line-height: 30px; padding: 0;
+  }
+  .ph-add {
+    aspect-ratio: 1 / 1; border: 1.5px dashed #cfc7b6; border-radius: 12px; background: #fbfaf7; color: var(--ink-2);
+    display: grid; place-items: center; align-content: center; gap: 2px; font-size: 14px; font-weight: 600;
+  }
+  .ph-add b { font-size: 28px; line-height: 1; font-weight: 400; }
+  .cmp-err { margin: 14px 0 0; color: var(--red); font-size: 14px; font-weight: 600; }
+  .cmp-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .cmp-row .btn { padding: 11px 20px; font-size: 15px; }
+  .cmt-off { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-3); }
+
+  /* 檢舉視窗 */
+  .modal { position: fixed; inset: 0; z-index: 25; background: rgba(8,10,16,.5); display: flex; align-items: flex-end; justify-content: center; }
+  .modal-card {
+    width: 100%; max-width: 600px; max-height: 92vh; overflow: auto; background: var(--card);
+    border-radius: 20px 20px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 640px) { .modal { align-items: center; } .modal-card { border-radius: 20px; } }
+  .modal-card h2 { margin: 0 0 8px; font-size: 18px; }
+  .rep-what {
+    margin: 0 0 14px; padding: 8px 10px; border-radius: 10px; background: #f7f5f0; font-size: 13px; color: var(--ink-2);
+    overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .rep-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .modal-card .cmp-text { min-height: 88px; margin-top: 12px; }
+  .rep-note { margin: 10px 0 0; font-size: 12px; color: var(--ink-3); }
 
   /* 沒鑰匙／鑰匙失效 */
   .gate { text-align: center; background: var(--card); border-radius: 20px; padding: 26px 20px 24px; box-shadow: 0 1px 2px rgba(20,30,50,.07); }
@@ -280,7 +346,7 @@
   .toast {
     position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
     max-width: calc(100% - 32px); background: #1f2638; color: #fff; padding: 10px 16px; border-radius: 12px;
-    font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 40;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -329,7 +395,7 @@
   </section>
 
   <section id="list-view" hidden>
-    <input class="search" id="q" type="search" placeholder="搜尋標題、內文、#編號" autocomplete="off" enterkeyhint="search" aria-label="搜尋記事">
+    <input class="search" id="q" type="search" placeholder="搜尋標題、內文、戶別、#編號" autocomplete="off" enterkeyhint="search" aria-label="搜尋記事">
     <div class="chips" id="chips" role="group" aria-label="分類"></div>
     <p class="count" id="count" aria-live="polite"></p>
     <ul class="posts" id="posts"></ul>
@@ -337,16 +403,33 @@
 
   <section id="detail-view" hidden></section>
 
+  <section id="compose-view" hidden></section>
+
   <footer id="foot">
-    <div>資料由管理員維護・<button type="button" id="reload">重新整理</button></div>
+    <div>管理員和住戶一起維護・<button type="button" id="reload">重新整理</button></div>
     <div><a href="../">回入群進度</a></div>
   </footer>
 </main>
 
+<button type="button" class="fab" id="fab-new" hidden>＋ 發文</button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="viewer" id="viewer" hidden role="dialog" aria-label="看大圖">
   <img id="viewer-img" alt="">
   <button type="button" id="viewer-close">關閉</button>
+</div>
+<div class="modal" id="report" hidden role="dialog" aria-modal="true" aria-labelledby="rep-title">
+  <form class="modal-card" id="rep-form" novalidate>
+    <h2 id="rep-title">檢舉</h2>
+    <p class="rep-what" id="rep-what"></p>
+    <div class="cmp-label"><b>原因</b><span id="rep-n"></span></div>
+    <div class="rep-reasons" id="rep-reasons" role="group" aria-label="原因"></div>
+    <textarea class="cmp-text" id="rep-text" rows="3" placeholder="補充說明（選填）" aria-label="補充說明"></textarea>
+    <p class="rep-note">只有管理員看得到是哪一戶檢舉的。管理員看過後會決定要不要隱藏。</p>
+    <div class="cmp-row">
+      <button type="button" class="btn light" id="rep-cancel">取消</button>
+      <button type="submit" class="btn" id="rep-send">送出檢舉</button>
+    </div>
+  </form>
 </div>
 
 <script>
@@ -359,8 +442,16 @@
   var MAX_PARALLEL = 3;
   var REFRESH_AFTER = 10 * 60 * 1000;
 
-  var CMT_MAX = 500;
+  // 管理員在後台「設定」可以改；boot 會帶最新的值，這裡只是還沒讀到之前的預設
+  var CFG_DEFAULT = { postsOn: true, commentsOn: true, cats: ['交屋', '裝潢', '生活', '其他'], titleMax: 60, bodyMax: 2000, photoMax: 10, commentMax: 500, reportMax: 200 };
+  var STORE_DRAFT = 'hyNotesDraft';
+  var PHOTO_SIDE = 1600;                 // 照片最長邊（重新畫一次，順便去掉 EXIF 和拍攝地點）
+  var PHOTO_MAX_BYTES = 2 * 1048576;     // 伺服器收的上限
+  var PHOTO_KEEP = 5 * 3600 * 1000;      // 草稿裡的照片只留 5 小時（伺服器暫存 6 小時）
   var S = {
+    cfg: CFG_DEFAULT,
+    detail: '',      // 正在看的那篇
+    cmpPushed: false, cmpBack: false,    // 發文畫面是不是從列表／單篇按進來的（返回時用 history.back）
     key: null, unit: '', posts: [], byId: {}, cats: [], readChunk: 3145728,
     cat: '', q: '', booted: false, bootAt: 0, view: '', listY: 0, fromList: false, dead: false,
     counts: {},      // 每篇看得到的留言數 { 記事ID: n }
@@ -387,17 +478,22 @@
       var i = kv.indexOf('=');
       if (i > 0) o[kv.slice(0, i)] = kv.slice(i + 1);
     });
-    return { k: KEY_RE.test(o.k || '') ? o.k : null, p: PID_RE.test(o.p || '') ? o.p : null };
+    return {
+      k: KEY_RE.test(o.k || '') ? o.k : null,
+      p: PID_RE.test(o.p || '') ? o.p : null,
+      w: o.w === 'new' || PID_RE.test(o.w || '') ? o.w : null   // 發文（new）或修改自己的某篇
+    };
   }
-  function hashFor(pid) {
+  function hashFor(pid, w) {
     var parts = [];
     if (S.key) parts.push('k=' + S.key);
     if (pid) parts.push('p=' + pid);
+    if (w) parts.push('w=' + w);
     return '#' + parts.join('&');
   }
   // 換網址時一併拿掉查詢字串（例如 ?openExternalBrowser=1），只留路徑＋#
-  function setHash(pid, push) {
-    var url = location.pathname + hashFor(pid);
+  function setHash(pid, push, w) {
+    var url = location.pathname + hashFor(pid, w);
     if (push) history.pushState(null, '', url); else history.replaceState(null, '', url);
   }
   function store(name, val) {
@@ -410,11 +506,12 @@
 
   // ───── 跟 Apps Script 溝通：text/plain 的 POST，不帶 cookie ─────
   // 錯誤碼：auth／slow／gone／nounit／full／busy／closed 照原樣，其餘都算 fail，連不上是 net
-  var API_ERRORS = ['auth', 'slow', 'gone', 'nounit', 'full', 'busy', 'closed'];
+  // off＝管理員關掉了這個功能，dup＝已經檢舉過，stale＝別支手機剛改過／照片暫存過期
+  var API_ERRORS = ['auth', 'slow', 'gone', 'nounit', 'full', 'busy', 'closed', 'off', 'dup', 'stale'];
   function api(body) {
     if (body.k === undefined) body.k = S.key; // 申請流程帶自己產生的鑰匙
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, body.op === 'file' ? 90000 : 30000) : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, body.op === 'file' || body.op === 'photo' ? 90000 : 30000) : null;
     return fetch(API_URL, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body),
       cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctrl ? ctrl.signal : undefined
@@ -433,7 +530,27 @@
 
   // ───── 畫面切換 ─────
   function show(which) {
-    ['gate', 'apply', 'loading', 'list-view', 'detail-view'].forEach(function (id) { $(id).hidden = id !== which; });
+    ['gate', 'apply', 'loading', 'list-view', 'detail-view', 'compose-view'].forEach(function (id) { $(id).hidden = id !== which; });
+    var fab = $('fab-new');
+    fab.hidden = !(which === 'list-view' && canPost());
+    document.body.classList.toggle('fab-on', !fab.hidden);
+  }
+
+  // 住戶鑰匙的戶別是「5E」這種；管理員預覽鑰匙不能發文、檢舉
+  function isResident() { return /^[0-9]/.test(S.unit); }
+  function canPost() { return isResident() && S.cfg.postsOn; }
+  function cmtOff() { return !S.cfg.commentsOn && isResident(); }
+  function mergeCfg(c) {
+    var o = {};
+    Object.keys(CFG_DEFAULT).forEach(function (k) {
+      var d = CFG_DEFAULT[k], v = c ? c[k] : undefined;
+      if (typeof d === 'boolean') o[k] = typeof v === 'boolean' ? v : d;
+      else if (Array.isArray(d)) {
+        var list = Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x; }) : [];
+        o[k] = list.length ? list : d;
+      } else o[k] = typeof v === 'number' && v >= 0 ? v : d;
+    });
+    return o;
   }
 
   // 像素橘貓（跟入群進度頁同一隻）
@@ -810,7 +927,7 @@
     if (!k) { applyEntry('nokey', h.p); return; }
     S.key = k;
     S.dead = false;
-    if (!h.k || location.search) setHash(h.p, false); // 從儲存補回網址，並拿掉查詢字串
+    if (!h.k || location.search) setHash(h.p, false, h.w); // 從儲存補回網址，並拿掉查詢字串
     boot(false);
   }
 
@@ -822,23 +939,14 @@
       S.unit = String(d.unit || '');
       S.counts = d.counts && typeof d.counts === 'object' ? d.counts : {};
       if (d.readChunk > 0) S.readChunk = d.readChunk;
-      S.posts = d.posts.slice().sort(byDate);
-      S.byId = {};
-      S.posts.forEach(function (p) {
-        S.byId[p.id] = p;
-        p.hay = ('#' + p.no + ' ' + p.title + ' ' + (p.category || '') + ' ' + (p.body || '') + ' ' +
-          (p.attachments || []).map(function (a) { return a.name; }).join(' ')).toLowerCase();
-      });
-      S.cats = [];
-      S.posts.forEach(function (p) { if (p.category && S.cats.indexOf(p.category) < 0) S.cats.push(p.category); });
-      if (S.cat && S.cats.indexOf(S.cat) < 0) S.cat = '';
+      S.cfg = mergeCfg(d.cfg);
+      S.posts = d.posts.slice();
+      indexPosts();
       S.booted = true;
       S.bootAt = Date.now();
       var who = $('who');
-      who.textContent = /^[0-9]/.test(S.unit) ? S.unit + ' 專屬・請勿轉傳' : S.unit;
+      who.textContent = isResident() ? S.unit + ' 專屬・請勿轉傳' : S.unit;
       who.hidden = false;
-      buildChips();
-      renderList();
       if (silent) {
         if (S.view === 'list') show('list-view');
         else if (S.view === 'detail') {               // 開著的那篇，留言和團購調查也一起更新
@@ -877,6 +985,31 @@
     return b.no - a.no;
   }
 
+  // 記事清單變了（開機、發文、改、刪）：重排、重建搜尋字串和分類鈕
+  function indexPosts() {
+    S.posts.sort(byDate);
+    S.byId = {};
+    S.cats = [];
+    S.posts.forEach(function (p) {
+      S.byId[p.id] = p;
+      p.hay = ('#' + p.no + ' ' + p.title + ' ' + (p.category || '') + ' ' + (p.author || '') + ' ' + (p.body || '') + ' ' +
+        (p.attachments || []).map(function (a) { return a.name; }).join(' ')).toLowerCase();
+      if (p.category && S.cats.indexOf(p.category) < 0) S.cats.push(p.category);
+    });
+    if (S.cat && S.cats.indexOf(S.cat) < 0) S.cat = '';
+    buildChips();
+    renderList();
+  }
+  function putPost(p) {
+    S.posts = S.posts.filter(function (x) { return x.id !== p.id; }).concat([p]);
+    indexPosts();
+  }
+  function dropPost(pid) {
+    S.posts = S.posts.filter(function (x) { return x.id !== pid; });
+    delete S.counts[pid];
+    indexPosts();
+  }
+
   function route() {
     if (!S.booted) {
       if (S.dead && readHash().k) start(); // 在申請畫面時點了管理員給的專屬連結
@@ -884,7 +1017,16 @@
     }
     var h = readHash();
     if (h.k && h.k !== S.key) { start(); return; } // 換了一把新鑰匙
-    if (!h.k) setHash(h.p, false);
+    if (!h.k) setHash(h.p, false, h.w);
+    var pushed = S.cmpPushed;
+    S.cmpPushed = false;
+    if (h.w) {
+      var why = composeBlock(h.w);
+      if (!why) { S.cmpBack = pushed; showCompose(h.w); return; }
+      toast(why);
+      h.p = h.w !== 'new' && S.byId[h.w] ? h.w : h.p;
+      setHash(h.p, false);
+    }
     if (h.p) {
       var p = S.byId[h.p];
       if (p) { showDetail(p); return; }
@@ -930,6 +1072,7 @@
     m.appendChild(el('span', 'no', '#' + p.no));
     if (p.pinned) m.appendChild(el('span', 'tag pin', '置頂'));
     if (p.category) m.appendChild(el('span', 'tag cat', p.category));
+    if (p.author) m.appendChild(el('span', 'tag au', p.author === S.unit ? p.author + '・我' : p.author));
     if (withDate && p.poll) {
       var ended = pollEnded(p.poll);
       m.appendChild(el('span', 'tag poll' + (ended ? ' ended' : ''), ended ? '團購調查・已截止' : '團購調查・' + mdText(p.poll.deadline) + ' 截止'));
@@ -946,7 +1089,7 @@
     var ul = $('posts');
     ul.replaceChildren();
     if (!S.posts.length) {
-      ul.appendChild(el('li', 'empty', '管理員還沒放任何記事。'));
+      ul.appendChild(el('li', 'empty', canPost() ? '還沒有任何記事，按右下角「＋ 發文」寫第一篇。' : '還沒有任何記事。'));
     } else if (!list.length) {
       var li = el('li', 'empty');
       li.appendChild(el('div', null, '找不到符合的記事'));
@@ -1034,6 +1177,7 @@
 
   function showDetail(p) {
     S.view = 'detail';
+    S.detail = p.id;
     document.title = '#' + p.no + ' ' + p.title + '｜住戶記事本';
     var box = $('detail-view');
     box.replaceChildren();
@@ -1051,6 +1195,7 @@
 
     var dl = el('dl', 'dates');
     function row(k, v) { if (!v) return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v)); }
+    row('發文', p.author ? (p.author === S.unit ? p.author + '（我）' : p.author) : '');
     row('原始日期', shortDate(p.originalDate));
     row('來源', p.source);
     row('發布', shortDate(p.createdAt));
@@ -1076,6 +1221,29 @@
     share.appendChild(sb);
     share.appendChild(el('span', 'share-note', '複製的連結不含你的鑰匙，可以放心貼到 LINE 群。'));
     sheet.appendChild(share);
+
+    // 自己發的：編輯、刪除；別戶發的：檢舉（管理員的記事不能檢舉）
+    if (p.author && isResident()) {
+      var own = el('div', 'own-row');
+      if (p.author === S.unit) {
+        if (S.cfg.postsOn) {
+          var ed = el('button', 'btn light', '編輯');
+          ed.type = 'button';
+          ed.id = 'post-edit';
+          own.appendChild(ed);
+        }
+        var del = el('button', 'btn light', '刪除這篇');
+        del.type = 'button';
+        del.id = 'post-del';
+        own.appendChild(del);
+      } else {
+        var rep = el('button', 'rep-btn', '檢舉這篇');
+        rep.type = 'button';
+        rep.id = 'post-rep';
+        own.appendChild(rep);
+      }
+      sheet.appendChild(own);
+    }
 
     box.appendChild(sheet);
     S.poll = null;
@@ -1109,7 +1277,7 @@
     var ta = el('textarea');
     ta.id = 'cmt-text';
     ta.rows = 3;
-    ta.maxLength = CMT_MAX;
+    ta.maxLength = S.cfg.commentMax;
     ta.placeholder = '寫下你的留言…';
     ta.setAttribute('aria-label', '留言內容');
     ta.value = S.drafts[p.id] || '';
@@ -1129,6 +1297,9 @@
     form.appendChild(row);
     form.addEventListener('submit', function (ev) { ev.preventDefault(); sendComment(); });
     card.appendChild(form);
+    var off = el('p', 'cmt-off', '管理員暫停了留言，暫時不能留新的留言。');
+    off.id = 'cmt-off';
+    card.appendChild(off);
     renderComments();
     updateComposer(ta, cnt, send);
     return card;
@@ -1137,7 +1308,7 @@
   function updateComposer(ta, cnt, send) {
     ta = ta || $('cmt-text'); cnt = cnt || $('cmt-count'); send = send || $('cmt-send');
     if (!ta) return;
-    cnt.textContent = ta.value.length + ' / ' + CMT_MAX;
+    cnt.textContent = ta.value.length + ' / ' + S.cfg.commentMax;
     send.disabled = S.sending || !ta.value.trim();
     send.textContent = S.sending ? '送出中…' : '送出';
   }
@@ -1156,7 +1327,8 @@
     var c = S.cmt;
     list.replaceChildren();
     $('cmts-h').textContent = c.items ? '留言（' + c.items.length + '）' : '留言';
-    $('cmt-form').hidden = c.error === 'gone';
+    $('cmt-form').hidden = c.error === 'gone' || cmtOff();
+    $('cmt-off').hidden = c.error === 'gone' || !cmtOff();
     if (c.error && !c.items) {
       var st = el('div', 'cmt-state');
       st.appendChild(el('span', null, c.error === 'gone' ? '這則記事已隱藏，不能留言。' : '留言暫時載入不了。'));
@@ -1184,6 +1356,11 @@
       del.type = 'button';
       del.dataset.id = it.id;
       head.appendChild(del);
+    } else if (!it.admin && isResident()) {         // 別戶的留言可以檢舉；管理員的不行
+      var rep = el('button', 'cmt-rep', '檢舉');
+      rep.type = 'button';
+      rep.dataset.id = it.id;
+      head.appendChild(rep);
     }
     item.appendChild(head);
     var body = el('div', 'cmt-body');
@@ -1229,7 +1406,7 @@
     if (!ta || S.sending || !S.cmt) return;
     var text = ta.value;
     if (!text.trim()) { ta.focus(); return; }
-    if (text.length > CMT_MAX) { toast('留言最多 ' + CMT_MAX + ' 字'); return; }
+    if (text.length > S.cfg.commentMax) { toast('留言最多 ' + S.cfg.commentMax + ' 字'); return; }
     var pid = S.cmt.postId;
     S.sending = true;
     updateComposer();
@@ -1242,6 +1419,12 @@
       toast('留言已送出');
     }).catch(function (e) {
       if (commentError(pid, e)) return;           // 打好的字留在框裡
+      if (e && e.code === 'off') {                // 管理員剛關掉留言：框框收起來，打好的字留在草稿
+        S.cfg.commentsOn = false;
+        renderComments();
+        toast('管理員暫停了留言');
+        return;
+      }
       toast(e && e.code === 'slow' ? '留言太頻繁了，請稍等一下' : e && e.code === 'gone' ? '這則記事已隱藏，不能留言' : '沒送出，請再試一次');
     }).finally(function () {
       S.sending = false;
@@ -1707,6 +1890,618 @@
     });
   }
 
+  // ───── 住戶發文：先發後審，管理員事後可以隱藏 ─────
+  // C＝正在寫的那篇 { id（''＝新的）, rev, cat, title, body, photos, sending, dirty }
+  // 照片 { key, attId, name, size, thumb（縮圖網址）, at（傳好的時間）, st: wait|zip|up|ok|bad, msg, retry, file, blob, old（原本就有的附件） }
+  var C = null;
+  var phSeq = 0;
+  var phQueue = [];
+  var phBusy = false;
+  var draftTimer = null;
+
+  function composeBlock(w) {
+    if (!isResident()) return '管理員預覽連結不能在這裡發文，請到後台發';
+    if (!S.cfg.postsOn) return '管理員暫停了發文';
+    if (w === 'new') return '';
+    var p = S.byId[w];
+    if (!p) return '這則記事已不存在，或暫時隱藏了';
+    if (p.author !== S.unit) return '只能修改自己發的記事';
+    return '';
+  }
+
+  // 從列表的「＋ 發文」或單篇的「編輯」進來
+  function startCompose(w) {
+    if (S.view === 'list') S.listY = window.scrollY;
+    setHash(null, true, w);
+    S.cmpPushed = true;
+    route();
+  }
+
+  function composeFromPost(p) {
+    return {
+      id: p.id, rev: p.rev, cat: p.category || '', title: p.title || '', body: p.body || '', sending: false, dirty: false,
+      photos: (p.attachments || []).filter(function (a) { return a.kind === 'image'; }).map(function (a) {
+        return { key: ++phSeq, attId: a.attId, name: a.name, size: a.size, thumb: '', st: 'ok', old: a };
+      })
+    };
+  }
+
+  // 新發文的草稿存在這支手機：關掉頁面再回來還在；照片只留 5 小時內傳好的
+  function composeFromDraft() {
+    var c = { id: '', rev: 0, cat: '', title: '', body: '', photos: [], sending: false, dirty: false, lost: 0 };
+    var d = null;
+    try { d = JSON.parse(store(STORE_DRAFT) || 'null'); } catch (e) { d = null; }
+    if (!d || d.unit !== S.unit) return c;
+    c.cat = typeof d.cat === 'string' ? d.cat : '';
+    c.title = typeof d.title === 'string' ? d.title : '';
+    c.body = typeof d.body === 'string' ? d.body : '';
+    var now = Date.now();
+    (Array.isArray(d.photos) ? d.photos : []).forEach(function (x) {
+      if (!x || !/^a[0-9a-f]{12}$/.test(x.attId || '') || !(now - x.at < PHOTO_KEEP)) { c.lost++; return; }
+      c.photos.push({
+        key: ++phSeq, attId: x.attId, name: String(x.name || '照片.jpg'), size: Number(x.size) || 0, at: x.at, st: 'ok',
+        thumb: typeof x.thumb === 'string' && x.thumb.indexOf('data:image/jpeg;base64,') === 0 ? x.thumb : ''
+      });
+    });
+    return c;
+  }
+
+  function hasContent(c) { return !!(c && (c.title.trim() || c.body.trim() || c.photos.length)); }
+
+  function saveDraft(c) {
+    if (!c || c.id || c !== C) return;
+    clearTimeout(draftTimer);
+    draftTimer = null;
+    var photos = c.photos.filter(function (ph) { return ph.st === 'ok' && ph.attId; }).map(function (ph) {
+      return { attId: ph.attId, name: ph.name, size: ph.size, at: ph.at, thumb: String(ph.thumb || '').indexOf('data:') === 0 ? ph.thumb : '' };
+    });
+    if (!c.title && !c.body && !c.cat && !photos.length) { store(STORE_DRAFT, null); return; }
+    store(STORE_DRAFT, JSON.stringify({ unit: S.unit, cat: c.cat, title: c.title, body: c.body, photos: photos }));
+  }
+  function saveDraftSoon() {
+    var c = C;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(function () { saveDraft(c); }, 500);
+  }
+
+  function showCompose(w) {
+    S.view = 'compose';
+    var editId = w === 'new' ? '' : w;
+    if (!C || C.id !== editId || (editId && C.rev !== S.byId[editId].rev)) {
+      C = editId ? composeFromPost(S.byId[editId]) : composeFromDraft();
+      if (C.lost) toast('有 ' + C.lost + ' 張照片放太久了，請重新加');
+      C.lost = 0;
+    }
+    if (!editId && C.cat && S.cfg.cats.indexOf(C.cat) < 0) C.cat = '';   // 管理員拿掉了這個分類
+    document.title = (editId ? '修改記事' : '發文') + '｜住戶記事本';
+    renderCompose();
+    show('compose-view');
+    window.scrollTo(0, 0);
+  }
+
+  function renderCompose() {
+    var box = $('compose-view');
+    box.replaceChildren();
+    var back = el('button', 'back');
+    back.type = 'button';
+    back.id = 'cmp-back';
+    back.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    back.appendChild(document.createTextNode(C.id ? '返回記事' : '返回列表'));
+    box.appendChild(back);
+
+    var form = el('form', 'sheet compose');
+    form.id = 'cmp-form';
+    form.noValidate = true;
+    form.appendChild(el('h2', null, C.id ? '修改記事' : '發文'));
+    form.appendChild(el('p', 'cmp-note', '大家都看得到這篇是 ' + S.unit + ' 發的。不適合的內容管理員會隱藏。'));
+
+    function label(text, forId, countId) {
+      var l = el(forId ? 'label' : 'div', 'cmp-label');
+      if (forId) l.htmlFor = forId;
+      l.appendChild(el('b', null, text));
+      if (countId) { var n = el('span'); n.id = countId; l.appendChild(n); }
+      return l;
+    }
+
+    var f = el('div', 'cmp-field');
+    f.appendChild(label('分類'));
+    var cats = el('div', 'cmp-cats');
+    cats.id = 'cmp-cats';
+    cats.setAttribute('role', 'group');
+    cats.setAttribute('aria-label', '分類');
+    var list = S.cfg.cats.slice();
+    if (C.cat && list.indexOf(C.cat) < 0) list.push(C.cat);   // 管理員改過的分類，修改時照樣保留
+    list.forEach(function (c) {
+      var b = el('button', 'chip', c);
+      b.type = 'button';
+      b.dataset.cat = c;
+      cats.appendChild(b);
+    });
+    f.appendChild(cats);
+    form.appendChild(f);
+
+    f = el('div', 'cmp-field');
+    f.appendChild(label('標題', 'cmp-title', 'cmp-tn'));
+    var ti = el('input', 'cmp-input');
+    ti.id = 'cmp-title';
+    ti.type = 'text';
+    ti.maxLength = S.cfg.titleMax;
+    ti.value = C.title;
+    ti.placeholder = '一句話說明這篇在講什麼';
+    ti.setAttribute('enterkeyhint', 'next');
+    ti.autocomplete = 'off';
+    f.appendChild(ti);
+    form.appendChild(f);
+
+    f = el('div', 'cmp-field');
+    f.appendChild(label('內文', 'cmp-body', 'cmp-bn'));
+    var ta = el('textarea', 'cmp-text');
+    ta.id = 'cmp-body';
+    ta.rows = 8;
+    ta.maxLength = S.cfg.bodyMax;
+    ta.value = C.body;
+    ta.placeholder = '想跟大家說的事（可以不寫，只放照片）';
+    f.appendChild(ta);
+    form.appendChild(f);
+
+    if (S.cfg.photoMax > 0 || C.photos.length) {
+      f = el('div', 'cmp-field');
+      f.appendChild(label('照片', '', 'cmp-pn'));
+      var grid = el('div', 'ph-grid');
+      grid.id = 'cmp-photos';
+      f.appendChild(grid);
+      var file = el('input');
+      file.type = 'file';
+      file.id = 'cmp-file';
+      file.accept = 'image/*';
+      file.multiple = true;
+      file.hidden = true;
+      f.appendChild(file);
+      form.appendChild(f);
+    }
+
+    var msg = el('p', 'cmp-err');
+    msg.id = 'cmp-err';
+    msg.hidden = true;
+    msg.setAttribute('role', 'alert');
+    form.appendChild(msg);
+
+    var row = el('div', 'cmp-row');
+    var drop = el('button', 'btn light', C.id ? '放棄修改' : '捨棄草稿');
+    drop.type = 'button';
+    drop.id = 'cmp-drop';
+    var send = el('button', 'btn');
+    send.type = 'submit';
+    send.id = 'cmp-send';
+    row.appendChild(drop);
+    row.appendChild(send);
+    form.appendChild(row);
+    box.appendChild(form);
+    renderPhotos();
+    syncCompose();
+  }
+
+  function photosBusy(c) { return c.photos.some(function (ph) { return ph.st === 'wait' || ph.st === 'zip' || ph.st === 'up'; }); }
+
+  function syncCompose() {
+    if (!C || S.view !== 'compose' || !$('cmp-form')) return;
+    $('cmp-tn').textContent = C.title.length + ' / ' + S.cfg.titleMax;
+    $('cmp-bn').textContent = C.body.length + ' / ' + S.cfg.bodyMax;
+    if ($('cmp-pn')) $('cmp-pn').textContent = C.photos.length + ' / ' + S.cfg.photoMax;
+    Array.prototype.forEach.call($('cmp-cats').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.cat === C.cat)); });
+    var busy = photosBusy(C);
+    var send = $('cmp-send');
+    send.disabled = C.sending || busy;
+    send.textContent = C.sending ? '送出中…' : busy ? '照片上傳中…' : C.id ? '儲存修改' : '發布';
+    $('cmp-drop').hidden = !C.id && !hasContent(C) && !C.cat;
+  }
+
+  function cmpError(text) {
+    var m = $('cmp-err');
+    if (!m) { if (text) toast(text); return; }
+    m.textContent = text || '';
+    m.hidden = !text;
+    if (text) m.scrollIntoView({ block: 'nearest' });
+  }
+
+  function renderPhotos() {
+    var grid = $('cmp-photos');
+    if (!grid || !C) return;
+    grid.replaceChildren();
+    C.photos.forEach(function (ph) { grid.appendChild(photoTile(ph)); });
+    if (C.photos.length < S.cfg.photoMax) {
+      var add = el('button', 'ph-add');
+      add.type = 'button';
+      add.id = 'cmp-add';
+      add.setAttribute('aria-label', '加照片');
+      add.appendChild(el('b', null, '＋'));
+      add.appendChild(el('span', null, '加照片'));
+      grid.appendChild(add);
+    }
+  }
+
+  function photoTile(ph) {
+    var t = el('div', 'ph');
+    t.dataset.key = ph.key;
+    if (ph.thumb) {
+      var im = el('img');
+      im.src = ph.thumb;
+      im.alt = ph.name;
+      t.appendChild(im);
+    } else {
+      t.appendChild(el('div', 'ph-ph', ph.st === 'ok' ? '照片載入中…' : '處理中…'));
+      if (ph.old) oldThumb(ph);
+    }
+    var label = { wait: '等待上傳', zip: '壓縮中…', up: '上傳中…', bad: (ph.msg || '上傳失敗') + (ph.retry ? '・點這裡重試' : '') }[ph.st];
+    if (label) {
+      var st = el(ph.st === 'bad' && ph.retry ? 'button' : 'div', 'ph-st' + (ph.st === 'bad' ? ' err' : ''), label);
+      if (ph.st === 'bad' && ph.retry) { st.type = 'button'; st.dataset.retry = ph.key; }
+      t.appendChild(st);
+    }
+    var x = el('button', 'ph-x', '✕');
+    x.type = 'button';
+    x.dataset.rm = ph.key;
+    x.setAttribute('aria-label', '移除這張照片');
+    t.appendChild(x);
+    return t;
+  }
+
+  function updatePhoto(ph) {
+    var old = document.querySelector('#cmp-photos .ph[data-key="' + ph.key + '"]');
+    if (old) old.replaceWith(photoTile(ph));
+  }
+
+  // 修改時，原本就有的照片用一般下載拿縮圖
+  function oldThumb(ph) {
+    if (ph.loading) return;
+    ph.loading = true;
+    loadFile(ph.old, false).then(function (f) { ph.thumb = f.url; updatePhoto(ph); }, function () { /* 留著「載入中」，不影響送出 */ });
+  }
+
+  function findPhoto(key) {
+    var hit = null;
+    if (C) C.photos.forEach(function (ph) { if (String(ph.key) === String(key)) hit = ph; });
+    return hit;
+  }
+
+  function addFiles(files) {
+    if (!C) return;
+    var list = Array.prototype.slice.call(files || []);
+    if (!list.length) return;
+    var room = S.cfg.photoMax - C.photos.length;
+    if (room <= 0) { toast('每篇最多 ' + S.cfg.photoMax + ' 張照片'); return; }
+    if (list.length > room) {
+      toast('每篇最多 ' + S.cfg.photoMax + ' 張，只加了前 ' + room + ' 張');
+      list = list.slice(0, room);
+    }
+    list.forEach(function (file) {
+      var ph = { key: ++phSeq, file: file, name: file.name || '照片.jpg', thumb: '', st: 'wait' };
+      C.photos.push(ph);
+      phQueue.push({ c: C, ph: ph });
+    });
+    C.dirty = true;
+    cmpError('');
+    renderPhotos();
+    syncCompose();
+    pumpPhotos();
+  }
+
+  // 一次處理一張：壓縮 → 上傳。離開發文畫面也會繼續傳完
+  function pumpPhotos() {
+    if (phBusy) return;
+    var job = null;
+    while (phQueue.length && !job) {
+      var j = phQueue.shift();
+      if (j.c.photos.indexOf(j.ph) >= 0 && j.ph.st === 'wait') job = j;
+    }
+    if (!job) return;
+    phBusy = true;
+    var c = job.c, ph = job.ph;
+    function paint() { if (C === c && S.view === 'compose') { updatePhoto(ph); syncCompose(); } }
+    ph.st = ph.blob ? 'up' : 'zip';
+    paint();
+    var ready = ph.blob ? Promise.resolve() : shrinkPhoto(ph.file).then(function (r) {
+      ph.blob = r.blob;
+      ph.thumb = r.thumb;
+      ph.file = null;
+      ph.st = 'up';
+      paint();
+    });
+    ready.then(function () {
+      if (c.photos.indexOf(ph) < 0) throw err('removed');
+      return blobBase64(ph.blob);
+    }).then(function (b64) {
+      return api({ op: 'photo', name: ph.name, data: b64 });
+    }).then(function (d) {
+      if (!d || !/^a[0-9a-f]{12}$/.test(d.attId || '')) throw err('fail');
+      ph.attId = d.attId;
+      ph.name = d.name || ph.name;
+      ph.size = d.size;
+      ph.at = Date.now();
+      ph.st = 'ok';
+      ph.blob = null;
+      saveDraft(c);
+    }).catch(function (e) {
+      var code = e && e.code;
+      if (code === 'removed') return;
+      if (code === 'auth') { revoked(); return; }
+      ph.st = 'bad';
+      ph.retry = code !== 'decode' && code !== 'big';
+      ph.msg = {
+        decode: '讀不到這張照片', big: '照片太大', slow: '今天傳太多張了',
+        off: '管理員暫停了照片', net: '網路不穩，沒傳上去'
+      }[code] || '上傳失敗';
+    }).then(function () {
+      phBusy = false;
+      paint();
+      pumpPhotos();
+    });
+  }
+
+  function retryPhoto(ph) {
+    if (!ph || ph.st !== 'bad' || !ph.retry) return;
+    ph.st = 'wait';
+    phQueue.push({ c: C, ph: ph });
+    updatePhoto(ph);
+    syncCompose();
+    pumpPhotos();
+  }
+
+  function removePhoto(ph) {
+    if (!ph || !C) return;
+    C.photos.splice(C.photos.indexOf(ph), 1);
+    C.dirty = true;
+    renderPhotos();
+    syncCompose();
+    saveDraft(C);
+  }
+
+  // 在手機上重新畫成 JPG：最長邊 1600，順便去掉 EXIF（含拍攝地點）；另外做一張小縮圖給草稿用
+  function shrinkPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var big, thumb;
+        try {
+          big = drawScaled(img, PHOTO_SIDE);
+          thumb = drawScaled(img, 280).toDataURL('image/jpeg', 0.7);
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          reject(err('decode'));
+          return;
+        }
+        URL.revokeObjectURL(url);
+        toJpeg(big, [0.85, 0.72, 0.6]).then(function (blob) { resolve({ blob: blob, thumb: thumb }); }, reject);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(err('decode')); };
+      img.src = url;
+    });
+  }
+  function drawScaled(img, max) {
+    var s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    var w = Math.max(1, Math.round(img.naturalWidth * s));
+    var h = Math.max(1, Math.round(img.naturalHeight * s));
+    var cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff';            // 透明背景的圖轉 JPG 會變黑，先鋪白底
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return cv;
+  }
+  // 超過 2 MB 就降畫質重壓，最多試三次
+  function toJpeg(cv, qs) {
+    return new Promise(function (resolve, reject) {
+      (function next(i) {
+        cv.toBlob(function (b) {
+          if (!b) { reject(err('decode')); return; }
+          if (b.size <= PHOTO_MAX_BYTES) { resolve(b); return; }
+          if (i + 1 >= qs.length) { reject(err('big')); return; }
+          next(i + 1);
+        }, 'image/jpeg', qs[i]);
+      })(0);
+    });
+  }
+  function blobBase64(b) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { var s = String(r.result); resolve(s.slice(s.indexOf(',') + 1)); };
+      r.onerror = function () { reject(err('decode')); };
+      r.readAsDataURL(b);
+    });
+  }
+
+  function composeProblem(c) {
+    if (!c.cat) return '請選一個分類。';
+    if (!c.title.trim()) return '請寫標題。';
+    if (c.title.length > S.cfg.titleMax) return '標題最多 ' + S.cfg.titleMax + ' 字。';
+    if (c.body.length > S.cfg.bodyMax) return '內文最多 ' + S.cfg.bodyMax + ' 字。';
+    if (c.photos.length > S.cfg.photoMax) return '每篇最多 ' + S.cfg.photoMax + ' 張照片，請移除幾張。';
+    if (c.photos.some(function (ph) { return ph.st === 'bad'; })) return '有照片沒傳上去，請點照片重試，或按 ✕ 移除。';
+    if (photosBusy(c)) return '照片還在上傳，請等一下。';
+    return '';
+  }
+
+  function sendCompose() {
+    var c = C;
+    if (!c || c.sending) return;
+    var problem = composeProblem(c);
+    cmpError(problem);
+    if (problem) return;
+    c.sending = true;
+    syncCompose();
+    var req = { op: 'savepost', title: c.title.trim(), category: c.cat, body: c.body, attachments: c.photos.map(function (ph) { return ph.attId; }) };
+    if (c.id) { req.id = c.id; req.rev = c.rev; }
+    api(req).then(function (d) {
+      if (!d || !d.post || !PID_RE.test(d.post.id || '')) throw err('fail');
+      var isNew = !c.id;
+      if (isNew) { clearTimeout(draftTimer); store(STORE_DRAFT, null); }
+      if (C === c) C = null;
+      putPost(d.post);
+      toast(isNew ? '已發布，大家都看得到了' : '已儲存修改');
+      if (S.view !== 'compose') return;
+      if (!isNew && S.cmpBack) { S.cmpBack = false; history.back(); return; }  // 回到原本那篇（popstate 會重畫）
+      S.fromList = isNew && S.cmpBack;   // 從列表按「＋ 發文」來的：單篇的「返回列表」用 history.back
+      S.cmpBack = false;
+      setHash(d.post.id, false);
+      route();
+    }).catch(function (e) {
+      c.sending = false;
+      var code = e && e.code;
+      if (code === 'auth') { revoked(); return; }
+      var text = {
+        off: '管理員暫停了發文' + (c.id ? '，請晚點再改。' : '，草稿先留在這支手機。'),
+        slow: '今天發太多篇了，明天再試。',
+        gone: '這篇已經被刪除或隱藏，不能再改了。',
+        net: '送不出去，可能是網路不穩，請再按一次。'
+      }[code];
+      if (code === 'stale') {
+        text = c.id && c.photos.every(function (ph) { return ph.old; })
+          ? '這篇剛在另一支手機改過。請返回，重新打開這篇再改。'
+          : '有照片放太久了，請把照片移除後重新加。';
+      }
+      if (!text) text = '沒送出，請檢查內容後再試一次。';
+      // 管理員剛改了設定（分類、字數），或別支手機剛改過這篇：在背景重抓，再按「編輯」就是最新的
+      if (code === 'off' || code === 'fail' || code === 'stale') boot(true);
+      if (C === c && S.view === 'compose') { cmpError(text); syncCompose(); } else toast(text);
+    });
+  }
+
+  // 返回：新發文的草稿留著，修改中的內容也先記著（再按「編輯」會接著改）
+  function leaveCompose() {
+    if (C && !C.id && hasContent(C)) { saveDraft(C); toast('草稿先存在這支手機'); }
+    var h = readHash();
+    if (S.cmpBack) { S.cmpBack = false; history.back(); return; }
+    setHash(h.w && h.w !== 'new' ? h.w : null, false);
+    route();
+  }
+
+  // 捨棄草稿／放棄修改：有內容時要按兩次
+  function dropCompose(btn) {
+    var risky = C && (C.id ? C.dirty : hasContent(C) || C.cat);
+    if (risky && !btn.classList.contains('armed')) {
+      btn.classList.add('armed');
+      btn._label = btn.textContent;
+      btn.textContent = C.id ? '確定放棄？' : '確定捨棄？';
+      btn._t = setTimeout(function () { btn.classList.remove('armed'); btn.textContent = btn._label; }, 3500);
+      return;
+    }
+    clearTimeout(btn._t);
+    if (C && !C.id) { clearTimeout(draftTimer); store(STORE_DRAFT, null); }
+    C = null;
+    var h = readHash();
+    if (S.cmpBack) { S.cmpBack = false; history.back(); return; }
+    setHash(h.w && h.w !== 'new' ? h.w : null, false);
+    route();
+  }
+
+  // 刪除自己的記事：按一下變「確定刪除？」，3.5 秒內再按一次才刪
+  function deletePost(btn) {
+    if (!btn.classList.contains('armed')) {
+      btn.classList.add('armed');
+      btn.textContent = '確定刪除？';
+      btn._t = setTimeout(function () { btn.classList.remove('armed'); btn.textContent = '刪除這篇'; }, 3500);
+      return;
+    }
+    clearTimeout(btn._t);
+    btn.disabled = true;
+    btn.textContent = '刪除中…';
+    var pid = S.detail;
+    function gone(text) {
+      dropPost(pid);
+      if (C && C.id === pid) C = null;
+      toast(text);
+      if (S.view === 'detail' && S.detail === pid) goBack();
+    }
+    api({ op: 'delpost', postId: pid }).then(function () { gone('已刪除'); }).catch(function (e) {
+      if (e && e.code === 'auth') { revoked(); return; }
+      if (e && e.code === 'gone') { gone('這篇已經不在了'); return; }
+      btn.disabled = false;
+      btn.classList.remove('armed');
+      btn.textContent = '刪除這篇';
+      toast('沒刪成功，請再試一次');
+    });
+  }
+
+  // ───── 檢舉：記事、留言都可以；理由只有管理員看得到 ─────
+  var REPORT_REASONS = ['廣告推銷', '不實資訊', '人身攻擊或謾罵', '個資外流', '其他'];
+  var R = null;   // { kind, id, picked, sending }
+
+  function openReport(kind, id, what) {
+    R = { kind: kind, id: id, picked: [], sending: false };
+    $('rep-title').textContent = kind === 'post' ? '檢舉這篇記事' : '檢舉這則留言';
+    $('rep-what').textContent = what;
+    var box = $('rep-reasons');
+    box.replaceChildren();
+    REPORT_REASONS.forEach(function (r) {
+      var b = el('button', 'chip', r);
+      b.type = 'button';
+      b.dataset.r = r;
+      box.appendChild(b);
+    });
+    var ta = $('rep-text');
+    ta.value = '';
+    ta.maxLength = S.cfg.reportMax;
+    syncReport();
+    $('report').hidden = false;
+    document.body.classList.add('locked');
+    box.firstChild.focus();
+  }
+
+  function reportText() {
+    var t = $('rep-text').value.trim();
+    var head = R.picked.join('、');
+    return head && t ? head + '：' + t : head || t;
+  }
+
+  function syncReport() {
+    if (!R) return;
+    var n = reportText().length;
+    var cnt = $('rep-n');
+    cnt.textContent = n + ' / ' + S.cfg.reportMax;
+    cnt.className = n > S.cfg.reportMax ? 'err' : '';
+    Array.prototype.forEach.call($('rep-reasons').children, function (b) {
+      b.setAttribute('aria-pressed', String(R.picked.indexOf(b.dataset.r) >= 0));
+    });
+    var send = $('rep-send');
+    send.disabled = R.sending || !n || n > S.cfg.reportMax;
+    send.textContent = R.sending ? '送出中…' : '送出檢舉';
+  }
+
+  function closeReport() {
+    if (!R) return;
+    R = null;
+    $('report').hidden = true;
+    document.body.classList.remove('locked');
+  }
+
+  function sendReport() {
+    var r = R;
+    if (!r || r.sending) return;
+    var reason = reportText();
+    if (!reason) { toast('請選一個原因，或寫下補充說明'); return; }
+    r.sending = true;
+    syncReport();
+    api({ op: 'report', kind: r.kind, id: r.id, reason: reason }).then(function () {
+      if (R === r) closeReport();
+      toast('已送出，管理員會處理');
+    }).catch(function (e) {
+      var code = e && e.code;
+      if (code === 'auth') { closeReport(); revoked(); return; }
+      toast({
+        dup: '你已經檢舉過這則了，管理員會處理',
+        slow: '今天檢舉太多次了，明天再試',
+        gone: '這則已經不在了',
+        net: '送不出去，可能是網路不穩，請再試一次'
+      }[code] || '沒送出，請再試一次');
+      if (code === 'dup' || code === 'gone') { if (R === r) closeReport(); return; }
+      r.sending = false;
+      if (R === r) syncReport();
+    });
+  }
+
   // ───── 分享、提示、看大圖 ─────
   function sharePost(p, row) {
     var text = '記事 #' + p.no + '｜' + p.title + '\n' + SITE_URL + '#p=' + p.id;
@@ -1805,6 +2600,21 @@
     if (ev.target.closest('#back')) { goBack(); return; }
     var del = ev.target.closest('.cmt-del');
     if (del && !del.disabled) { deleteComment(del); return; }
+    if (ev.target.closest('#post-edit')) { startCompose(S.detail); return; }
+    var pd = ev.target.closest('#post-del');
+    if (pd && !pd.disabled) { deletePost(pd); return; }
+    if (ev.target.closest('#post-rep')) {
+      var rp = S.byId[S.detail];
+      if (rp) openReport('post', rp.id, '#' + rp.no + ' ' + rp.title + '（' + rp.author + ' 發的）');
+      return;
+    }
+    var cr = ev.target.closest('.cmt-rep');
+    if (cr && S.cmt) {
+      var hit = null;
+      (S.cmt.items || []).forEach(function (it) { if (it.id === cr.dataset.id) hit = it; });
+      if (hit) openReport('comment', hit.id, hit.who + '：' + hit.body);
+      return;
+    }
     if (ev.target.closest('#cmt-retry') && S.cmt) { loadComments(S.cmt.postId, false); return; }
     var pc = ev.target.closest('.poll-chip');
     if (pc && S.poll && !S.poll.sending) {
@@ -1833,12 +2643,66 @@
     ev.target.value = String(P.qty);
     syncPoll();
   });
+  // 發文畫面
+  $('fab-new').addEventListener('click', function () { if (canPost()) startCompose('new'); });
+  $('compose-view').addEventListener('click', function (ev) {
+    if (!C) return;
+    if (ev.target.closest('#cmp-back')) { leaveCompose(); return; }
+    var drop = ev.target.closest('#cmp-drop');
+    if (drop) { dropCompose(drop); return; }
+    var cat = ev.target.closest('#cmp-cats .chip');
+    if (cat) { C.cat = cat.dataset.cat; C.dirty = true; cmpError(''); syncCompose(); saveDraftSoon(); return; }
+    if (ev.target.closest('#cmp-add')) { $('cmp-file').click(); return; }
+    var rm = ev.target.closest('[data-rm]');
+    if (rm) { removePhoto(findPhoto(rm.dataset.rm)); return; }
+    var rt = ev.target.closest('[data-retry]');
+    if (rt) retryPhoto(findPhoto(rt.dataset.retry));
+  });
+  $('compose-view').addEventListener('input', function (ev) {
+    if (!C) return;
+    if (ev.target.id === 'cmp-title') C.title = ev.target.value;
+    else if (ev.target.id === 'cmp-body') C.body = ev.target.value;
+    else return;
+    C.dirty = true;
+    syncCompose();
+    saveDraftSoon();
+  });
+  $('compose-view').addEventListener('change', function (ev) {
+    if (ev.target.id !== 'cmp-file') return;
+    addFiles(ev.target.files);
+    ev.target.value = '';   // 同一張再選一次也會觸發
+  });
+  $('compose-view').addEventListener('keydown', function (ev) {
+    // 標題按 Enter 跳到內文，不要直接送出；內文 Ctrl／⌘＋Enter 送出
+    if (ev.key !== 'Enter') return;
+    if (ev.target.id === 'cmp-title') { ev.preventDefault(); $('cmp-body').focus(); }
+    else if (ev.target.id === 'cmp-body' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); sendCompose(); }
+  });
+  $('compose-view').addEventListener('submit', function (ev) { ev.preventDefault(); sendCompose(); });
+
+  // 檢舉視窗
+  $('rep-reasons').addEventListener('click', function (ev) {
+    var b = ev.target.closest('.chip');
+    if (!b || !R || R.sending) return;
+    var i = R.picked.indexOf(b.dataset.r);
+    if (i >= 0) R.picked.splice(i, 1); else R.picked.push(b.dataset.r);
+    syncReport();
+  });
+  $('rep-text').addEventListener('input', syncReport);
+  $('rep-form').addEventListener('submit', function (ev) { ev.preventDefault(); sendReport(); });
+  $('rep-cancel').addEventListener('click', closeReport);
+  $('report').addEventListener('click', function (ev) { if (ev.target === $('report') && R && !R.sending) closeReport(); });
+
   $('gate-retry').addEventListener('click', function () { start(); });
   $('reload').addEventListener('click', function () { if (S.key) boot(false); else start(); });
   $('hint-close').addEventListener('click', function () { $('hint').hidden = true; store(STORE_HINT, '1'); });
   $('viewer').addEventListener('click', closeViewer);
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('viewer').hidden) closeViewer(); });
-  window.addEventListener('popstate', function () { if (!$('viewer').hidden) closeViewer(); route(); });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    if (!$('viewer').hidden) closeViewer();
+    else if (R && !R.sending) closeReport();
+  });
+  window.addEventListener('popstate', function () { if (!$('viewer').hidden) closeViewer(); closeReport(); route(); });
   // 主畫面圖示隔天再打開時，頁面可能是從記憶體還原的：太久沒更新就在背景重抓
   // 申請中：從 LINE 留言完切回來時，馬上檢查一次，並重新開始 20 分鐘的自動檢查
   document.addEventListener('visibilitychange', function () {
